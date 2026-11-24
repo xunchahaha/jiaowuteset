@@ -591,8 +591,20 @@ function renderShareImage(kind, spec) {
   const job = renderer.queue
     .then(() => {
       const ctx = renderer.canvas.getContext('2d');
-      ctx.clearRect(0, 0, size.width, size.height);
-      drawShareCard(ctx, spec, { kind: drawKind, logo: renderer.logo, width: size.width, height: size.height });
+      const draw = () => {
+        // 上次绘制中途抛错时 save/scale 没还原，先归零
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, size.width, size.height);
+        drawShareCard(ctx, spec, { kind: drawKind, logo: renderer.logo, width: size.width, height: size.height });
+      };
+      try {
+        draw();
+      } catch (err) {
+        // logo 是会话内共用的，它画不了会让之后每张都失败；去掉 logo 重画一次
+        if (!renderer.logo) throw err;
+        renderer.logo = null;
+        draw();
+      }
       return exportCanvas(renderer.canvas, size, key);
     })
     .then((path) => {
