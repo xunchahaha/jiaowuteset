@@ -473,24 +473,44 @@ function canRender() {
   return typeof wx !== 'undefined' && typeof wx.createOffscreenCanvas === 'function';
 }
 
-function loadLogo(canvas) {
+// 每种尺寸只建一块离屏画布、logo 只加载一次，整个会话复用。
+// 以前每个页面 onShow 都新建画布重新加载 logo，图片加载次数多、失败也多，拉低了多媒体请求成功率。
+// 超时只是这次先不带 logo 画，图片晚到了照样挂上；加载失败就本次会话不再重试。
+const renderers = {};
+
+function loadLogo(renderer) {
   return new Promise((resolve) => {
+    const canvas = renderer.canvas;
     if (typeof canvas.createImage !== 'function') {
-      resolve(null);
+      resolve();
       return;
     }
     const image = canvas.createImage();
-    const timer = setTimeout(() => resolve(null), 1200);
+    const timer = setTimeout(resolve, 1200);
     image.onload = () => {
       clearTimeout(timer);
-      resolve(image);
+      renderer.logo = image;
+      resolve();
     };
     image.onerror = () => {
       clearTimeout(timer);
-      resolve(null);
+      resolve();
     };
     image.src = LOGO_SRC;
   });
+}
+
+function getRenderer(kind, size) {
+  if (!renderers[kind]) {
+    const renderer = {
+      canvas: wx.createOffscreenCanvas({ type: '2d', width: size.width, height: size.height }),
+      logo: null,
+      queue: null
+    };
+    renderer.queue = loadLogo(renderer);
+    renderers[kind] = renderer;
+  }
+  return renderers[kind];
 }
 
 function writeDataUrl(canvas, key) {
@@ -559,14 +579,21 @@ function renderShareImage(kind, spec) {
   if (!canRender()) {
     return Promise.resolve('');
   }
-  const size = SIZES[kind] || SIZES.message;
-  const job = Promise.resolve()
+  const drawKind = SIZES[kind] ? kind : 'message';
+  const size = SIZES[drawKind];
+  let renderer;
+  try {
+    renderer = getRenderer(drawKind, size);
+  } catch (err) {
+    return Promise.resolve('');
+  }
+  // 同一块画布上的绘制和导出要排队，不能交错
+  const job = renderer.queue
     .then(() => {
-      const canvas = wx.createOffscreenCanvas({ type: '2d', width: size.width, height: size.height });
-      return loadLogo(canvas).then((logo) => {
-        drawShareCard(canvas.getContext('2d'), spec, { kind, logo, width: size.width, height: size.height });
-        return exportCanvas(canvas, size, key);
-      });
+      const ctx = renderer.canvas.getContext('2d');
+      ctx.clearRect(0, 0, size.width, size.height);
+      drawShareCard(ctx, spec, { kind: drawKind, logo: renderer.logo, width: size.width, height: size.height });
+      return exportCanvas(renderer.canvas, size, key);
     })
     .then((path) => {
       delete pending[key];
@@ -579,6 +606,7 @@ function renderShareImage(kind, spec) {
       return '';
     });
   pending[key] = job;
+  renderer.queue = job;
   return job;
 }
 
