@@ -1,7 +1,12 @@
 <import src="../common/ui.wxml" />
 
-<view class="page {{orderOpen && scanned && courses.length ? '' : 'no-footer'}}">
+<view class="page {{orderOpen && scanned && courses.length && mode === 'course' ? '' : 'no-footer'}}">
   <template is="steps" data="{{step: scanned ? 2 : 1, available}}" />
+
+  <view wx:if="{{orderOpen}}" class="seg">
+    <view class="seg-item {{mode === 'course' ? 'on' : ''}}" data-mode="course" bind:tap="onMode">刷课</view>
+    <view class="seg-item {{mode === 'homework' ? 'on' : ''}}" data-mode="homework" bind:tap="onMode">作业</view>
+  </view>
 
   <view wx:if="{{runningTaskId}}" class="running" bind:tap="onGoRunning">
     <view class="running-dot"></view>
@@ -99,14 +104,24 @@
   <!-- ② 选课 -->
   <block wx:if="{{scanned}}">
     <view class="section-head">
-      <view class="section-title">选择要刷的课程</view>
-      <text wx:if="{{courses.length}}" class="link" bind:tap="onToggleAll">{{allSelected ? '取消全选' : '全选'}}</text>
+      <view class="section-title">{{mode === 'homework' ? '选择课程' : '选择要刷的课程'}}</view>
+      <text wx:if="{{courses.length && mode === 'course'}}" class="link" bind:tap="onToggleAll">{{allSelected ? '取消全选' : '全选'}}</text>
     </view>
 
     <view wx:if="{{!courses.length}}" class="card state">
       <t-empty icon="info-circle" description="这个账号下没有进行中的课程" />
     </view>
 
+    <block wx:if="{{mode === 'homework'}}">
+      <view wx:for="{{courses}}" wx:key="key" class="course" data-key="{{item.key}}" bind:tap="onOpenWorks">
+        <view class="course-main">
+          <view class="course-title">{{item.title}}</view>
+          <view class="course-meta">{{item.teacher || '未知教师'}}</view>
+        </view>
+        <t-icon name="chevron-right" size="36rpx" class="course-go" />
+      </view>
+    </block>
+    <block wx:else>
     <view wx:for="{{courses}}" wx:key="key"
           class="course {{item.blockedText ? 'blocked' : (selected[item.key] ? 'on' : '')}}" data-key="{{item.key}}" bind:tap="onToggleCourse">
       <view class="check {{selected[item.key] && !item.blockedText ? 'on' : ''}}">
@@ -122,10 +137,11 @@
         <view wx:elif="{{item.needUnlock}}" class="tag tone-warn course-tag">有答题解锁章节，需开自动答题</view>
       </view>
     </view>
+    </block>
   </block>
   </block>
 
-  <view wx:if="{{orderOpen && scanned && courses.length}}" class="footer">
+  <view wx:if="{{orderOpen && scanned && courses.length && mode === 'course'}}" class="footer">
     <view class="footer-info">
       <view class="footer-main">已选<text class="em">{{selectedCount}}</text>门</view>
       <view class="footer-sub">{{selectedCount ? '每门 1 次，下一步确认答题与支付' : '点课程即可选择'}}</view>

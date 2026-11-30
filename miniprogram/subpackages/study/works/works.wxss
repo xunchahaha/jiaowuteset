@@ -1,0 +1,41 @@
+@import "../study.wxss";
+
+.head { display: flex; align-items: center; justify-content: space-between; margin: 0 8rpx 20rpx; }
+.head-title { flex: 1; min-width: 0; margin-right: 20rpx; font-size: 30rpx; font-weight: 600; color: var(--ink); }
+
+.work {
+  display: flex;
+  align-items: flex-start;
+  background: var(--surface);
+  border: 2rpx solid var(--line);
+  border-radius: 18rpx;
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+}
+
+.work.on { border-color: var(--brand); background: var(--td-brand-color-light); }
+.work.off { background: var(--soft); border-style: dashed; }
+.work.off .work-title { color: var(--muted); }
+.work.off .check { border-color: var(--line); background: var(--soft); }
+
+.check {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  border: 3rpx solid #c3ceda;
+  margin: 2rpx 20rpx 0 0;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  box-sizing: border-box;
+}
+
+.check.on { background: var(--brand); border-color: var(--brand); }
+
+.work-main { flex: 1; min-width: 0; }
+.work-title { font-size: 28rpx; color: var(--ink); font-weight: 500; line-height: 1.45; }
+.work-meta { display: flex; align-items: center; margin-top: 12rpx; }
+.work-remain { font-size: 23rpx; color: var(--muted); margin-left: 16rpx; }
+.work-remain.urgent { color: var(--danger); }

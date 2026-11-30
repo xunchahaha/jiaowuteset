@@ -4,6 +4,7 @@ const task = require('../../../utils/task');
 const study = require('../../../utils/study');
 const payment = require('../../../utils/payment');
 const view = require('../../../utils/study-view');
+const hv = require('../../../utils/homework-view');
 
 const CANCEL_TIMEOUT_MS = 15000;
 
@@ -20,7 +21,8 @@ Page(withPageShare({
     loading: true,
     error: '',
     notice: '',
-    t: null,               // study-view.decorateTask 的结果
+    t: null,               // study-view.decorateTask / homework-view.decorateHomeworkTask 的结果
+    detail: null,          // 做作业：点开的那道题
     canceling: false,
     resuming: false,
     tikuBalance: 0         // 仅老订单（题库券计费）暂停后续跑用
@@ -47,7 +49,8 @@ Page(withPageShare({
   onUnload() { this._alive = false; this._destroyed = true; this.stopPoll(); },
 
   getShareConfig() {
-    return { title: '刷课进度', path: '/subpackages/study/progress/progress?taskId=' + this._taskId };
+    const homework = this.data.t && this.data.t.kind === 'homework';
+    return { title: homework ? '作业进度' : '刷课进度', path: '/subpackages/study/progress/progress?taskId=' + this._taskId };
   },
 
   getShareCard() {
@@ -56,7 +59,7 @@ Page(withPageShare({
     const tone = { danger: 'red', ok: 'green', warn: 'amber' }[t.tone] || 'slate';
     return {
       theme: tone,
-      eyebrow: '刷课进度',
+      eyebrow: t.kind === 'homework' ? '作业进度' : '刷课进度',
       headline: t.headline,
       sub: t.subline,
       progress: t.percent,
@@ -88,8 +91,9 @@ Page(withPageShare({
 
   apply(payload) {
     if (!payload) return;
-    const t = view.decorateTask(payload);
+    const t = payload.kind === 'homework' ? hv.decorateHomeworkTask(payload) : view.decorateTask(payload);
     this.setData({ loading: false, error: '', t });
+    if (t.kind === 'homework') wx.setNavigationBarTitle({ title: '作业进度' });
     if (t.isPaused && !t.useTiku) this.refreshTiku();
   },
 
@@ -135,12 +139,25 @@ Page(withPageShare({
     this.load();
   },
 
+  // ---------- 做作业：题目详情 ----------
+  onOpenQuestion(e) {
+    const { w, q } = e.currentTarget.dataset;
+    const work = this.data.t && this.data.t.works && this.data.t.works[Number(w)];
+    const question = work && work.questions[Number(q)];
+    if (question) this.setData({ detail: question });
+  },
+
+  onCloseQuestion() { this.setData({ detail: null }); },
+  noop() {},
+
   // ---------- 取消 ----------
   onCancel() {
     if (this.data.canceling) return;
     wx.showModal({
       title: '取消任务',
-      content: '未完成的课程会停止且不扣次数，已完成的保留。确定取消吗？',
+      content: this.data.t && this.data.t.kind === 'homework'
+        ? '还没开始的作业不做、不扣次数，已经交的保留。确定取消吗？'
+        : '未完成的课程会停止且不扣次数，已完成的保留。确定取消吗？',
       confirmText: '取消任务',
       cancelText: '再想想',
       success: res => { if (res.confirm) this.doCancel(); }
@@ -182,6 +199,9 @@ Page(withPageShare({
     }
   },
 
-  onGoSubmit() { wx.redirectTo({ url: '/subpackages/study/submit/submit' }); },
+  onGoSubmit() {
+    const homework = this.data.t && this.data.t.kind === 'homework';
+    wx.redirectTo({ url: '/subpackages/study/submit/submit' + (homework ? '?mode=homework' : '') });
+  },
   onGoMe() { wx.navigateTo({ url: '/subpackages/study/orders/orders' }); }
 }));

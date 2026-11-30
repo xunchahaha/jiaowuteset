@@ -16,16 +16,17 @@
     <!-- 订单内容 -->
     <view class="card">
       <view class="card-head">
-        <view class="card-title">刷 {{courseCount}} 门课</view>
+        <view class="card-title">{{kind === 'homework' ? '做 ' + courseCount + ' 份作业' : '刷 ' + courseCount + ' 门课'}}</view>
         <text class="link" bind:tap="onBack">修改</text>
       </view>
       <view wx:for="{{courses}}" wx:key="courseId" wx:if="{{coursesExpanded || index < courseFold}}" class="line">
         <view class="line-dot"></view>
         <text class="line-title">{{item.title}}</text>
+        <text wx:if="{{item.sub}}" class="line-sub">{{item.sub}}</text>
         <text wx:if="{{item.needUnlock}}" class="tag tone-warn">需答题</text>
       </view>
       <view wx:if="{{courseCount > courseFold}}" class="more" bind:tap="onToggleCourses">
-        <text>{{coursesExpanded ? '收起' : '展开全部 ' + courseCount + ' 门'}}</text>
+        <text>{{coursesExpanded ? '收起' : '展开全部 ' + courseCount + (kind === 'homework' ? ' 份' : ' 门')}}</text>
         <t-icon name="{{coursesExpanded ? 'chevron-up' : 'chevron-down'}}" size="28rpx" />
       </view>
       <view class="kv">
@@ -43,6 +44,16 @@
 
     <!-- 选项 -->
     <view class="card">
+      <block wx:if="{{kind === 'homework'}}">
+      <view class="opt">
+        <view class="opt-main">
+          <view class="opt-title">答完直接提交</view>
+          <view class="opt-desc">{{submitNow ? '有题没答上、要录音上传的作业只保存不提交，留给你补完再交' : '只保存到学习通，你检查后自己提交'}}</view>
+        </view>
+        <t-switch value="{{submitNow}}" bind:change="onToggleSubmitNow" />
+      </view>
+      </block>
+      <block wx:else>
       <view class="opt">
         <view class="opt-main">
           <view class="opt-title">
@@ -54,10 +65,11 @@
         </view>
         <t-switch value="{{answering}}" bind:change="onToggleAnswer" />
       </view>
+      </block>
       <view class="opt-sep"></view>
       <view class="opt">
         <view class="opt-main">
-          <view class="opt-title">刷完通知我</view>
+          <view class="opt-title">{{kind === 'homework' ? '做完通知我' : '刷完通知我'}}</view>
           <view class="opt-desc">完成或失败时发一条微信服务通知</view>
         </view>
         <t-switch value="{{notify}}" bind:change="onToggleNotify" />
@@ -68,11 +80,15 @@
     <view class="card">
       <view class="card-title">费用</view>
       <view class="bill">
-        <view class="bill-row">
+        <view wx:if="{{kind === 'homework'}}" class="bill-row">
+          <text>作业 {{courseCount}} 份 × {{workUnit}} 次</text>
+          <text>{{courseCount * workUnit}} 次</text>
+        </view>
+        <view wx:else class="bill-row">
           <text>刷课 {{courseCount}} 门 × 1 次</text>
           <text>{{courseCount}} 次</text>
         </view>
-        <view wx:if="{{answering}}" class="bill-row">
+        <view wx:if="{{answering && kind !== 'homework'}}" class="bill-row">
           <text>自动答题预留（没答题的课退回）</text>
           <text>{{courseCount}} 次</text>
         </view>
@@ -121,7 +137,8 @@
       <text class="alert-text">{{error}}</text>
     </view>
 
-    <view class="rules" bind:tap="onGoMe">计费说明：每门 1 次，答过题的课 +1 次（开启答题先预留、没答题退回），失败的课不扣。可在「我的」查看记录与订单 ›</view>
+    <view wx:if="{{kind === 'homework'}}" class="rules" bind:tap="onGoMe">计费说明：每份作业 {{workUnit}} 次，已交过、已截止、一题都没答上的不扣。可在「我的」查看记录与订单 ›</view>
+    <view wx:else class="rules" bind:tap="onGoMe">计费说明：每门 1 次，答过题的课 +1 次（开启答题先预留、没答题退回），失败的课不扣。可在「我的」查看记录与订单 ›</view>
   </block>
 
   <view wx:if="{{ready && !noDraft}}" class="footer">

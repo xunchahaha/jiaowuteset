@@ -41,7 +41,7 @@
     <view class="service-entry" hover-class="entry-pressed" bindtap="goStudy" aria-role="button" aria-label="刷课服务">
       <view class="service-icon"><t-icon name="{{studyLocked ? 'lock-on' : 'play-circle'}}" size="46rpx" /></view>
       <view class="service-title">刷课服务</view>
-      <view class="service-desc">{{studyLocked ? '维护中' : (studyCredits > 0 ? '剩余 ' + studyCredits + ' 次' : '代刷学习通课程')}}</view>
+      <view class="service-desc">{{studyLocked ? '维护中' : (studyCredits > 0 ? '剩余 ' + studyCredits + ' 次' : '代刷课程 · 代做作业')}}</view>
     </view>
     <view class="service-entry" hover-class="entry-pressed" bindtap="goMy" aria-role="button" aria-label="个人信息">
       <view class="service-icon"><t-icon name="user" size="46rpx" /></view>

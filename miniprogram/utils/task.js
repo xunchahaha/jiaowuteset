@@ -62,6 +62,8 @@ const getProgress = taskId => call('getProgress', { taskId });
 const cancelTask = taskId => call('cancelTask', { taskId });
 const scanCourses = payload => call('scanCourses', payload, { timeoutMs: SCAN_TIMEOUT_MS });
 const listCourses = () => call('listCourses');
+/** 某门课的作业列表（服务器读学习通，缓存 2 分钟；force 跳过缓存） */
+const listWorks = (courseId, clazzId, force) => call('listWorks', { courseId, clazzId, force: !!force }, { timeoutMs: 60000 });
 const listTasks = () => call('listTasks');
 const status = () => call('status');
 
@@ -130,7 +132,7 @@ async function grantSubscribe(templateIds) {
 
 module.exports = {
   call, newRequestId,
-  submitTask, getProgress, cancelTask, scanCourses, listCourses, listTasks, status,
+  submitTask, getProgress, cancelTask, scanCourses, listCourses, listWorks, listTasks, status,
   getAccount, resumeTask, wallet, inviteStatus, inviteAccept,
   requestSubscription, grantSubscribe,
   config

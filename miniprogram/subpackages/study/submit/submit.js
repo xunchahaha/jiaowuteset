@@ -44,6 +44,7 @@ function blockReason(c) {
 
 Page(withPageShare({
   data: {
+    mode: 'course',          // course 刷课 / homework 做作业（选一门课进作业列表）
     orderOpen: study.isOrderOpen(),
     closedText: study.ORDER_CLOSED_TEXT,
     available: 0,
@@ -79,8 +80,9 @@ Page(withPageShare({
     inviteNotice: null      // 读课程后带回的助力结果
   },
 
-  onLoad() {
+  onLoad(options) {
     this._alive = true;
+    if (options && options.mode === 'homework') this.setData({ mode: 'homework' });
     // 刷课不要求登录教务：没登录用游客作用域
     const auth = this._auth = study.currentScope();
 
@@ -328,6 +330,26 @@ Page(withPageShare({
       selectedCount: picked.length,
       allSelected: picked.length > 0 && picked.length === usable,
       unlockSelected: picked.filter(c => c.needUnlock).length
+    });
+  },
+
+  // ---------- 刷课 / 作业 ----------
+  onMode(e) {
+    const mode = e.currentTarget.dataset.mode;
+    if (mode && mode !== this.data.mode) this.setData({ mode });
+  },
+
+  /** 作业：点一门课进它的作业列表（账号密码走内存，下单时用） */
+  onOpenWorks(e) {
+    const c = this.data.courses.find(x => x.key === e.currentTarget.dataset.key);
+    if (!c || !study.isOrderOpen()) return;
+    const { username, password } = this.data;
+    const q = 'courseId=' + encodeURIComponent(c.courseId) + '&clazzId=' + encodeURIComponent(c.clazzId) +
+      '&title=' + encodeURIComponent(c.title);
+    wx.navigateTo({
+      url: '/subpackages/study/works/works?' + q,
+      success: res => res.eventChannel.emit('studyAccount', { username, password }),
+      fail: () => wx.showToast({ title: '打开失败，请重试', icon: 'none' })
     });
   },
 

@@ -1,0 +1,49 @@
+<import src="../common/ui.wxml" />
+
+<view class="page {{works.length && selectedCount ? '' : 'no-footer'}}">
+  <template is="steps" data="{{step: 2, available}}" />
+
+  <view class="head">
+    <view class="head-title">{{courseTitle}}</view>
+    <text wx:if="{{!loading}}" class="link" bind:tap="onRefresh">{{refreshing ? '读取中' : '刷新'}}</text>
+  </view>
+
+  <view wx:if="{{loading}}" class="card state">
+    <t-loading loading theme="circular" size="48rpx" text="正在读取作业..." />
+  </view>
+
+  <view wx:elif="{{error}}" class="card state">
+    <t-empty icon="error-circle" description="{{error}}" />
+    <t-button theme="light" size="medium" bind:tap="onRefresh">重试</t-button>
+  </view>
+
+  <view wx:elif="{{!works.length}}" class="card state">
+    <t-empty icon="info-circle" description="这门课没有作业" />
+  </view>
+
+  <block wx:else>
+    <view wx:for="{{works}}" wx:key="key"
+          class="work {{item.selectable ? (selected[item.key] ? 'on' : '') : 'off'}}" data-key="{{item.key}}" bind:tap="onToggle">
+      <view class="check {{selected[item.key] ? 'on' : ''}}">
+        <t-icon wx:if="{{selected[item.key]}}" name="check" size="26rpx" />
+      </view>
+      <view class="work-main">
+        <view class="work-title">{{item.title}}</view>
+        <view class="work-meta">
+          <text class="tag {{item.selectable ? 'tone-brand' : 'tone-muted'}}">{{item.statusText}}</text>
+          <text wx:if="{{item.remainText}}" class="work-remain {{item.urgent ? 'urgent' : ''}}">{{item.urgent ? '即将截止 · ' : ''}}{{item.remainText}}</text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <view wx:if="{{works.length && selectedCount}}" class="footer">
+    <view class="footer-info">
+      <view class="footer-main">已选<text class="em">{{selectedCount}}</text>份</view>
+      <view class="footer-sub">每份 {{unit}} 次，没做成的不扣</view>
+    </view>
+    <view class="footer-btn">
+      <t-button theme="primary" size="large" block bind:tap="onNext">下一步</t-button>
+    </view>
+  </view>
+</view>

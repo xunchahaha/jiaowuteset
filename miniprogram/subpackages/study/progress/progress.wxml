@@ -27,8 +27,9 @@
       </view>
       <template is="bar" data="{{percent: t.percent, tone: t.tone}}" />
       <view class="hero-meta">
-        <text>共 {{t.total}} 门 · 完成 {{t.done}}{{t.failed ? ' · 失败 ' + t.failed : ''}}</text>
-        <text wx:if="{{t.useTiku}}" class="tag tone-brand">自动答题</text>
+        <text wx:if="{{t.kind === 'homework'}}">{{t.metaText}}</text>
+        <text wx:else>共 {{t.total}} 门 · 完成 {{t.done}}{{t.failed ? ' · 失败 ' + t.failed : ''}}</text>
+        <text wx:if="{{t.useTiku && t.kind !== 'homework'}}" class="tag tone-brand">自动答题</text>
       </view>
       <view wx:if="{{t.costText}}" class="hero-cost">{{t.costText}}</view>
     </view>
@@ -42,7 +43,40 @@
       <text wx:if="{{!t.useTiku && tikuBalance > 0}}" class="alert-action" bind:tap="onResume">{{resuming ? '续跑中' : '继续刷'}}</text>
     </view>
 
+    <!-- 做作业：每份作业一张卡，题号方块按答案来源上色，点开看详情 -->
+    <block wx:if="{{t.kind === 'homework'}}">
+      <view class="section-head">
+        <view class="section-title">作业</view>
+        <text class="section-note">{{t.isTerminal ? '' : '每 4 秒自动刷新'}}</text>
+      </view>
+      <view wx:for="{{t.works}}" wx:key="key" wx:for-item="w" wx:for-index="wi" class="card course">
+        <view class="course-top">
+          <view class="course-title">{{w.title}}</view>
+          <text class="tag tone-{{w.tone}}">{{w.statusText}}</text>
+        </view>
+        <view class="work-sub">
+          <text>{{w.courseTitle}}</text>
+          <text wx:if="{{w.scoreText}}" class="work-score">{{w.scoreText}}</text>
+        </view>
+        <block wx:if="{{w.questions.length}}">
+          <view class="course-bar">
+            <view class="course-bar-main"><template is="bar" data="{{percent: w.coverage, tone: w.coverage < 100 ? 'warn' : 'ok'}}" /></view>
+            <text class="course-bar-text">{{w.countText}}</text>
+          </view>
+          <view class="qgrid">
+            <view wx:for="{{w.questions}}" wx:key="key" wx:for-item="q" wx:for-index="qi"
+                  class="qcell q-{{q.tone}} {{q.mark ? 'm-' + q.mark : ''}}" data-w="{{wi}}" data-q="{{qi}}" bind:tap="onOpenQuestion">{{q.no}}</view>
+          </view>
+        </block>
+        <view wx:if="{{w.note}}" class="{{w.status === 'failed' ? 'course-error' : (w.status === 'saved' ? 'course-note warn' : 'course-note')}}">{{w.note}}</view>
+      </view>
+      <view wx:if="{{t.hasQuestions}}" class="legend">
+        <text class="lg q-bank">题库</text><text class="lg q-ai">AI</text><text class="lg q-none">没答上</text><text class="lg q-own">需本人作答</text>
+      </view>
+    </block>
+
     <!-- 课程 -->
+    <block wx:else>
     <view class="section-head">
       <view class="section-title">课程进度</view>
       <text class="section-note">{{t.isTerminal ? '' : '每 4 秒自动刷新'}}</text>
@@ -73,7 +107,34 @@
       <view wx:if="{{c.answered && t.useTiku}}" class="course-note">已自动答题</view>
       <view wx:if="{{c.error}}" class="course-error">{{c.error}}</view>
     </view>
+    </block>
   </block>
+
+  <!-- 题目详情 -->
+  <view wx:if="{{detail}}" class="sheet-mask" catch:touchmove="noop" bind:tap="onCloseQuestion">
+    <view class="sheet" catch:tap="noop">
+      <view class="sheet-head">
+        <text class="sheet-no">第 {{detail.no}} 题 · {{detail.typeName}}</text>
+        <text class="tag sheet-src q-{{detail.tone}}">{{detail.sourceText}}</text>
+        <text wx:if="{{detail.mark === 'right'}}" class="tag tone-ok sheet-mark">对</text>
+        <text wx:elif="{{detail.mark === 'wrong'}}" class="tag tone-danger sheet-mark">错</text>
+        <text wx:elif="{{detail.mark === 'half'}}" class="tag tone-warn sheet-mark">半对</text>
+      </view>
+      <scroll-view scroll-y class="sheet-body">
+        <view class="sheet-title">{{detail.title}}</view>
+        <view wx:for="{{detail.options}}" wx:key="key" class="sheet-opt {{item.on ? 'on' : ''}}">
+          <text class="sheet-opt-key">{{item.key}}</text>
+          <text class="sheet-opt-text">{{item.text}}</text>
+        </view>
+        <block wx:if="{{!detail.options.length}}">
+          <view wx:if="{{detail.answer}}" class="sheet-answer">{{detail.answer}}</view>
+          <view wx:elif="{{detail.reason}}" class="sheet-empty">{{detail.reason}}，没有替你作答</view>
+          <view wx:else class="sheet-empty">这道题没答上，留空了</view>
+        </block>
+        <view wx:if="{{detail.tone === 'ai'}}" class="sheet-hint">AI 作答，仅供参考</view>
+      </scroll-view>
+    </view>
+  </view>
 
   <view wx:if="{{t}}" class="footer">
     <view wx:if="{{t.canCancel}}" class="footer-btns">
@@ -90,7 +151,7 @@
         <t-button theme="light" size="large" block bind:tap="onGoMe">我的记录</t-button>
       </view>
       <view class="footer-btn-item">
-        <t-button theme="primary" size="large" block bind:tap="onGoSubmit">再刷一批</t-button>
+        <t-button theme="primary" size="large" block bind:tap="onGoSubmit">{{t.kind === 'homework' ? '再做几份' : '再刷一批'}}</t-button>
       </view>
     </view>
   </view>

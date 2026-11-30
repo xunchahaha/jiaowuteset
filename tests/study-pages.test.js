@@ -399,7 +399,7 @@ test('确认页：WXML 里展示了自动答题的效果说明', () => {
 });
 
 test('WXML 标签配对 + 模板引用存在', () => {
-  const files = ['submit/submit', 'confirm/confirm', 'progress/progress', 'orders/orders', 'invite/invite']
+  const files = ['submit/submit', 'works/works', 'confirm/confirm', 'progress/progress', 'orders/orders', 'invite/invite']
     .map(p => 'subpackages/study/' + p + '.wxml').concat(['subpackages/study/common/ui.wxml']);
   const templates = fs.readFileSync(path.join(root, 'subpackages/study/common/ui.wxml'), 'utf8');
   for (const rel of files) {
@@ -574,4 +574,173 @@ test('活动页：好友点开卡片 → 帮 TA 助力 → 去刷课页登录学
   await flush();
   assert.equal(p4.data.mode, 'mine');
   assert.match(p4.data.notice, /无效/);
+});
+
+// ---------- 做课程作业 ----------
+const HW_WORKS = [
+  { workId: '7', answerId: '8', enc: 'e7', title: '第一章作业', status: '待批阅', state: 'done' },
+  { workId: '1', answerId: '2', enc: 'e1', title: '作业20261129', status: '未交', state: 'todo', remainMinutes: 500000 },
+  { workId: '3', answerId: '4', enc: 'e3', title: '快到期', status: '待重做', state: 'todo', remainMinutes: 185 },
+  { workId: '5', answerId: '6', enc: 'e5', title: '过期了', status: '已截止', state: 'closed' }
+];
+
+test('选课页：切到「作业」→ 点课程进作业列表，密码走内存通道', async () => {
+  const wx = makeWx({ 'study:account:u1': { username: '13800000000', password: 'pw', remember: true } });
+  const task = baseTask({ scanCourses: async () => ({ courses: [
+    { courseId: '1', clazzId: '9', title: '数据结构', teacher: '张', jobCount: 0, scanState: 'ok' }
+  ] }) });
+  const page = loadPage('subpackages/study/submit/submit.js', { wx, task, payment: basePayment() });
+  page.onLoad({ mode: 'homework' });
+  assert.equal(page.data.mode, 'homework');
+  page.onMode({ currentTarget: { dataset: { mode: 'course' } } });
+  assert.equal(page.data.mode, 'course');
+  page.onMode({ currentTarget: { dataset: { mode: 'homework' } } });
+  page.onScan();
+  await flush();
+  page.stopScanTimer();
+  // 0 章节的课刷课不能选，但可能有作业：作业模式照样能点进去
+  page.onOpenWorks({ currentTarget: { dataset: { key: '1|9' } } });
+  assert.equal(wx.calls.navigateTo[0], '/subpackages/study/works/works?courseId=1&clazzId=9&title=%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84');
+  assert.equal(JSON.stringify(wx.calls.emitted[0]), JSON.stringify(['studyAccount', { username: '13800000000', password: 'pw' }]));
+  page.onUnload();
+});
+
+test('作业列表页：能做的在前（快截止的更前）、交过 / 截止的不能选；下一步带上作业去确认页', async () => {
+  const wx = makeWx({});
+  const asked = [];
+  const task = baseTask({ listWorks: async (c, z, force) => { asked.push([c, z, force]); return { works: HW_WORKS }; } });
+  const page = loadPage('subpackages/study/works/works.js', { wx, task, payment: basePayment(),
+    channel: { username: '13800000000', password: 'pw' } });
+  page.onLoad({ courseId: '1', clazzId: '9', title: encodeURIComponent('数据结构') });
+  await flush();
+  assert.deepEqual(asked[0], ['1', '9', false]);
+  assert.equal(page.data.courseTitle, '数据结构');
+  assert.deepEqual(page.data.works.map(w => w.title), ['快到期', '作业20261129', '第一章作业', '过期了']);
+  assert.equal(page.data.works[0].urgent, true);
+  assert.equal(page.data.works[0].remainText, '剩 3 小时');
+
+  page.onToggle({ currentTarget: { dataset: { key: '7' } } });      // 待批阅：不能选
+  assert.equal(page.data.selectedCount, 0);
+  assert.match(wx.calls.toast[0], /待批阅/);
+  page.onToggle({ currentTarget: { dataset: { key: '3' } } });
+  page.onToggle({ currentTarget: { dataset: { key: '1' } } });
+  assert.equal(page.data.selectedCount, 2);
+
+  page.onNext();
+  assert.equal(wx.calls.navigateTo[0], '/subpackages/study/confirm/confirm?kind=homework');
+  const [name, draft] = wx.calls.emitted[0];
+  assert.equal(name, 'studyDraft');
+  assert.equal(draft.kind, 'homework');
+  assert.equal(draft.password, 'pw');
+  assert.deepEqual(draft.works.map(w => [w.workId, w.answerId, w.enc, w.courseId, w.clazzId]),
+    [['3', '4', 'e3', '1', '9'], ['1', '2', 'e1', '1', '9']]);
+  assert.equal(JSON.stringify(wx.getStorageSync('study:workDraft:u1')).includes('pw'), false);
+});
+
+test('作业列表页：读取失败显示原因，可以重试', async () => {
+  const wx = makeWx({});
+  let fail = true;
+  const task = baseTask({ listWorks: async () => { if (fail) throw new Error('学习通提示操作太频繁，请过 5 分钟再试'); return { works: [] }; } });
+  const page = loadPage('subpackages/study/works/works.js', { wx, task, payment: basePayment() });
+  page.onLoad({ courseId: '1', clazzId: '9', title: 'x' });
+  await flush();
+  assert.match(page.data.error, /操作太频繁/);
+  fail = false;
+  page.onRefresh();
+  await flush();
+  assert.equal(page.data.error, '');
+  assert.equal(page.data.works.length, 0);
+});
+
+test('确认页（作业）：每份 2 次，够了直接提交，关掉「直接提交」就只保存', async () => {
+  const wx = makeWx({});
+  const submitted = [];
+  const task = baseTask({
+    wallet: async () => ({ balance: 10, debt: 0, reserved: 0, available: 10 }),
+    submitTask: async p => { submitted.push(p); return { taskId: 't_hw' }; }
+  });
+  const channel = { kind: 'homework', username: '13800000000', password: 'pw', works: [
+    { courseId: '1', clazzId: '9', courseTitle: '数据结构', workId: '3', answerId: '4', enc: 'e3', title: '快到期' },
+    { courseId: '1', clazzId: '9', courseTitle: '数据结构', workId: '1', answerId: '2', enc: 'e1', title: '作业20261129' }
+  ] };
+  const page = loadPage('subpackages/study/confirm/confirm.js', { wx, task, payment: basePayment(), channel });
+  page.onLoad({ kind: 'homework' });
+  await flush();
+  assert.equal(page.data.kind, 'homework');
+  assert.equal(page.data.courseCount, 2);
+  assert.equal(page.data.step, 'submit');
+  assert.equal(page.data.estMax, 4);
+  assert.equal(page.data.ctaText, '开始做作业');
+  assert.match(page.data.ctaSub, /预留 4 次/);
+
+  page.onToggleSubmitNow({ detail: { value: false } });
+  await page.onPrimary();
+  await flush();
+  assert.equal(submitted.length, 1);
+  const p = submitted[0];
+  assert.equal(p.kind, 'homework');
+  assert.equal(p.submitMode, 'save');
+  assert.equal(p.password, 'pw');
+  assert.deepEqual(p.works.map(w => w.workId), ['3', '1']);
+  assert.equal(p.courseIds, undefined);
+  assert.equal(wx.calls.redirectTo[0], '/subpackages/study/progress/progress?taskId=t_hw');
+});
+
+test('确认页（作业）：次数不够每份 2 次时先买', async () => {
+  const wx = makeWx({});
+  const task = baseTask({ wallet: async () => ({ balance: 3, debt: 0, reserved: 0, available: 3 }) });
+  const channel = { kind: 'homework', username: 'u', password: 'pw', works: [
+    { courseId: '1', clazzId: '9', workId: '3', answerId: '4', enc: 'e3', title: 'A' },
+    { courseId: '1', clazzId: '9', workId: '1', answerId: '2', enc: 'e1', title: 'B' }
+  ] };
+  const page = loadPage('subpackages/study/confirm/confirm.js', { wx, task, payment: basePayment(), channel });
+  page.onLoad({ kind: 'homework' });
+  await flush();
+  assert.equal(page.data.step, 'buy');
+  assert.equal(page.data.shortfall, 1);
+});
+
+test('进度页（作业）：每份作业的状态、题号方块，点开看详情', async () => {
+  const wx = makeWx({});
+  wx.setNavigationBarTitle = () => {};
+  const task = baseTask({ getProgress: async () => ({
+    taskId: 't_hw', kind: 'homework', status: 'done', totalWorks: 2, chargedWorks: 2, overallPercent: 100,
+    works: [
+      { workId: '1', title: '作业20261129', courseTitle: '数据结构', status: 'submitted', score: 83.4, total: 2, answered: 2,
+        counts: { bank: 1, ai: 1 }, charged: true, questions: [
+          { id: 'a', typeName: '单选题', title: '这题选a', options: [{ key: 'A', text: '1' }, { key: 'B', text: '2' }], picked: 'A', answer: 'A. 1', source: 'bank', mark: 'right' },
+          { id: 'b', typeName: '简答题', title: '随便写写', options: [], answer: '一段话', source: 'ai', mark: '' }
+        ] },
+      { workId: '3', title: '快到期', status: 'saved', total: 2, answered: 1, counts: { bank: 1, none: 1 }, charged: true,
+        note: '有 1 道题没答上，已保存未提交', questions: [] }
+    ] }) });
+  const page = loadPage('subpackages/study/progress/progress.js', { wx, task, payment: basePayment() });
+  page.onLoad({ taskId: 't_hw' });
+  await flush();
+  const t = page.data.t;
+  assert.equal(t.kind, 'homework');
+  assert.equal(t.costText, '本单消耗 4 次');
+  assert.equal(t.headline, '已处理完');
+  assert.equal(t.subline, '提交 1 份 · 保存未提交 1 份');
+  assert.equal(t.works[0].scoreText, '83.4 分');
+  assert.equal(t.works[0].countText, '题库 1 · AI 1');
+  assert.deepEqual(t.works[0].questions.map(q => q.tone), ['bank', 'ai']);
+  assert.equal(t.works[1].statusText, '已保存');
+  page.onOpenQuestion({ currentTarget: { dataset: { w: 0, q: 0 } } });
+  assert.equal(page.data.detail.title, '这题选a');
+  assert.deepEqual(page.data.detail.options.map(o => o.on), [true, false]);
+  page.onCloseQuestion();
+  assert.equal(page.data.detail, null);
+  page.onGoSubmit();
+  assert.equal(wx.calls.redirectTo[0], '/subpackages/study/submit/submit?mode=homework');
+  page.onUnload();
+});
+
+test('记录列表：作业任务按份数显示、按每份 2 次算消耗', () => {
+  const view = require(path.join(root, 'utils/study-view'));
+  const r = view.decorateRecord({ taskId: 't', kind: 'homework', status: 'done', totalCourses: 3, doneCourses: 2,
+    titles: ['作业一', '作业二', '作业三'], createdAt: Date.now() });
+  assert.equal(r.name, '作业一、作业二 等 3 份');
+  assert.equal(r.progressText, '3 份作业');
+  assert.equal(r.costText, '消耗 4 次');
 });

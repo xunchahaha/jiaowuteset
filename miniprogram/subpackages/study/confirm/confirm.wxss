@@ -15,6 +15,8 @@
   white-space: nowrap;
 }
 
+.line-sub { font-size: 23rpx; color: var(--muted); flex-shrink: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 8rpx; }
+
 .more { display: flex; align-items: center; justify-content: center; padding: 12rpx 0 4rpx; font-size: 24rpx; color: var(--brand); }
 
 .kv {

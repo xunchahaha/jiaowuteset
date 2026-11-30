@@ -60,4 +60,72 @@
 .act-more { font-size: 22rpx; color: var(--muted); margin-top: 12rpx; }
 
 .course-note { font-size: 22rpx; color: var(--brand); margin-top: 12rpx; }
+.course-note.warn { color: var(--warn); }
 .course-error { font-size: 22rpx; color: var(--danger); margin-top: 12rpx; line-height: 1.5; word-break: break-all; }
+
+/* ---------- 做作业 ---------- */
+.work-sub { display: flex; justify-content: space-between; font-size: 23rpx; color: var(--muted); margin-top: 6rpx; }
+.work-score { color: var(--ink); font-weight: 600; font-size: 26rpx; }
+
+.qgrid { display: flex; flex-wrap: wrap; margin: 16rpx -6rpx 0; }
+.qcell {
+  position: relative;
+  width: 64rpx;
+  height: 64rpx;
+  line-height: 64rpx;
+  margin: 6rpx;
+  border-radius: 12rpx;
+  text-align: center;
+  font-size: 24rpx;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+/* 答案来源：题库 / AI / 没答上 / 需本人作答 */
+.q-bank { color: var(--brand); background: var(--td-brand-color-light); }
+.q-ai { color: #6b4fbb; background: #f1edfb; }
+.q-none { color: var(--danger); background: var(--danger-bg); }
+.q-own { color: var(--muted); background: var(--soft); }
+
+/* 批改结果：右上角小点 */
+.qcell.m-right::after, .qcell.m-wrong::after, .qcell.m-half::after {
+  content: '';
+  position: absolute;
+  top: 6rpx;
+  right: 6rpx;
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+}
+.qcell.m-right::after { background: var(--ok); }
+.qcell.m-wrong::after { background: var(--danger); }
+.qcell.m-half::after { background: #d8952c; }
+
+.legend { display: flex; justify-content: center; margin: 4rpx 0 24rpx; }
+.lg { font-size: 22rpx; padding: 4rpx 14rpx; border-radius: 8rpx; margin: 0 8rpx; }
+
+/* 题目详情底部弹层 */
+.sheet-mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(15, 25, 40, 0.45); z-index: 100; display: flex; align-items: flex-end; }
+.sheet {
+  width: 100%;
+  max-height: 78vh;
+  background: var(--surface);
+  border-radius: 28rpx 28rpx 0 0;
+  padding: 32rpx 28rpx calc(32rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+.sheet-head { display: flex; align-items: center; margin-bottom: 20rpx; }
+.sheet-no { flex: 1; font-size: 26rpx; color: var(--muted); }
+.sheet-src, .sheet-mark { margin-left: 12rpx; }
+.sheet-body { max-height: 62vh; }
+.sheet-title { font-size: 29rpx; color: var(--ink); line-height: 1.6; margin-bottom: 20rpx; word-break: break-all; }
+.sheet-opt { display: flex; align-items: flex-start; padding: 18rpx 20rpx; border: 2rpx solid var(--line); border-radius: 14rpx; margin-bottom: 14rpx; }
+.sheet-opt.on { border-color: var(--brand); background: var(--td-brand-color-light); }
+.sheet-opt-key { font-weight: 600; color: var(--ink); margin-right: 16rpx; flex-shrink: 0; }
+.sheet-opt.on .sheet-opt-key { color: var(--brand); }
+.sheet-opt-text { flex: 1; font-size: 27rpx; color: var(--ink); line-height: 1.5; word-break: break-all; }
+.sheet-answer { font-size: 27rpx; color: var(--ink); line-height: 1.7; background: var(--soft); border-radius: 14rpx; padding: 20rpx; white-space: pre-wrap; word-break: break-all; }
+.sheet-empty { font-size: 26rpx; color: var(--muted); padding: 20rpx 0; }
+.sheet-hint { font-size: 22rpx; color: #6b4fbb; margin-top: 16rpx; }

@@ -86,6 +86,7 @@ function scopedKey(name, auth) {
 
 const accountKey = auth => scopedKey('account', auth);
 const draftKey = auth => scopedKey('draft', auth);
+const workDraftKey = auth => scopedKey('workDraft', auth);
 
 function loadAccount(auth) {
   try {
@@ -149,10 +150,43 @@ function clearDraft(auth) {
   try { wx.removeStorageSync(draftKey(auth)); } catch (e) { /* noop */ }
 }
 
+/**
+ * 做作业的草稿：选了哪几份作业（**不存密码**），确认页被系统回收后用来恢复。
+ * enc 是这份作业在学习通的访问签名（只对本人的会话有效），提交时原样带给服务器。
+ */
+function saveWorkDraft(auth, draft) {
+  const src = draft || {};
+  const out = {
+    username: String(src.username || ''),
+    works: (src.works || []).map(w => ({
+      courseId: String(w.courseId), clazzId: String(w.clazzId), courseTitle: w.courseTitle || '',
+      workId: String(w.workId), answerId: String(w.answerId), enc: String(w.enc || ''), title: w.title || ''
+    })),
+    savedAt: Date.now()
+  };
+  try {
+    wx.setStorageSync(workDraftKey(auth), out);
+  } catch (e) { /* noop */ }
+  return out;
+}
+
+function loadWorkDraft(auth) {
+  try {
+    return wx.getStorageSync(workDraftKey(auth)) || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function clearWorkDraft(auth) {
+  try { wx.removeStorageSync(workDraftKey(auth)); } catch (e) { /* noop */ }
+}
+
 /** 登出 / 换教务账号时清掉该账号下的全部刷课本地态 */
 function clearAll(auth) {
   clearAccount(auth);
   clearDraft(auth);
+  clearWorkDraft(auth);
 }
 
 // ---------------- 展示小工具 ----------------
@@ -247,6 +281,9 @@ function recommendProduct(products, shortfall) {
  *   product, times 要买的档位与笔数
  * }
  */
+/** 做作业每份扣几次（与云函数 logic.WORK_UNITS 一致） */
+const WORK_UNITS = 2;
+
 function checkoutPlan(input) {
   const o = input || {};
   const courseCount = Math.max(0, Number(o.courseCount) || 0);
@@ -283,6 +320,11 @@ function checkoutPlan(input) {
  */
 function taskCost(t) {
   const n = v => Math.max(0, Math.floor(Number(v) || 0));
+  if (t && t.kind === 'homework') {
+    // 做作业：每份 2 次，doneCourses 就是真做成的份数（引擎 chargedWorks）
+    const works = n(t.doneCourses);
+    return { total: works * WORK_UNITS, done: works, answered: 0, skipped: 0 };
+  }
   const all = n(t && t.doneCourses);
   const skipped = Math.min(all, n(t && t.skippedCourses));
   const done = all - skipped;
@@ -307,7 +349,11 @@ module.exports = {
   loadDraft,
   saveDraft,
   clearDraft,
+  saveWorkDraft,
+  loadWorkDraft,
+  clearWorkDraft,
   clearAll,
+  WORK_UNITS,
   maskPhone,
   yuan,
   formatTime,

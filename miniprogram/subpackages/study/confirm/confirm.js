@@ -15,6 +15,9 @@ Page(withPageShare({
     needPassword: false,      // 没拿到密码（页面被回收 / 没记住）→ 本页补填
     passwordInput: '',
 
+    kind: 'course',           // course 刷课 / homework 做作业（从作业列表页进来）
+    workUnit: study.WORK_UNITS,
+    submitNow: true,          // 做作业：答完直接提交；关掉只保存
     courses: [],
     courseCount: 0,
     courseFold: COURSE_FOLD,
@@ -49,12 +52,15 @@ Page(withPageShare({
     error: ''
   },
 
-  onLoad() {
+  onLoad(options) {
     // 刷课不要求登录教务：没登录用游客作用域
     const auth = this._auth = study.currentScope();
+    const homework = !!(options && options.kind === 'homework');
+    if (homework) this.setData({ kind: 'homework', ctaText: '开始做作业' });
 
     // 草稿是基线（确认页被系统回收也能恢复课程）；eventChannel 是主通道，带内存里的密码
-    this.applyDraft(study.loadDraft(auth), (study.loadAccount(auth) || {}).password || '');
+    const draft = homework ? study.loadWorkDraft(auth) : study.loadDraft(auth);
+    this.applyDraft(draft, (study.loadAccount(auth) || {}).password || '');
     const ch = typeof this.getOpenerEventChannel === 'function' ? this.getOpenerEventChannel() : null;
     if (ch && ch.on) ch.on('studyDraft', d => this.applyDraft(d, d && d.password));
     this.loadWallet();
@@ -68,6 +74,10 @@ Page(withPageShare({
 
   // ---------- 课程 / 账号 ----------
   applyDraft(d, password) {
+    if (this.data.kind === 'homework') {
+      this.applyWorkDraft(d, password);
+      return;
+    }
     if (!d || !d.courses || !d.courses.length) {
       if (!this.data.courses.length) this.setData({ ready: true, noDraft: true });
       return;
@@ -94,9 +104,37 @@ Page(withPageShare({
     this.recompute();
   },
 
+  /** 做作业：works 当成「课程清单」展示（标题 + 课程名），费用按份数 × 2 */
+  applyWorkDraft(d, password) {
+    if (!d || !d.works || !d.works.length) {
+      if (!this.data.courses.length) this.setData({ ready: true, noDraft: true });
+      return;
+    }
+    if (password) this._password = password;
+    if (d.username) this._username = d.username;
+    this._works = d.works.map(w => ({
+      courseId: String(w.courseId), clazzId: String(w.clazzId), workId: String(w.workId),
+      answerId: String(w.answerId), enc: String(w.enc || ''), title: w.title || ''
+    }));
+    this.setData({
+      ready: true,
+      noDraft: false,
+      maskedUser: study.maskPhone(this._username || ''),
+      needPassword: !this._password,
+      courses: d.works.map(w => ({ courseId: String(w.workId), title: w.title || '作业', sub: w.courseTitle || '' })),
+      courseCount: d.works.length
+    });
+    this.recompute();
+  },
+
+  onToggleSubmitNow(e) { this.setData({ submitNow: !!e.detail.value }); },
+
   onToggleCourses() { this.setData({ coursesExpanded: !this.data.coursesExpanded }); },
   onPasswordInput(e) { this.setData({ passwordInput: e.detail.value || '' }); },
-  onBack() { wx.navigateBack({ fail: () => wx.redirectTo({ url: '/subpackages/study/submit/submit' }) }); },
+  onBack() {
+    const url = '/subpackages/study/submit/submit' + (this.data.kind === 'homework' ? '?mode=homework' : '');
+    wx.navigateBack({ fail: () => wx.redirectTo({ url }) });
+  },
   onGoMe() { wx.navigateTo({ url: '/subpackages/study/orders/orders' }); },
 
   // ---------- 钱包与套餐 ----------
@@ -124,15 +162,17 @@ Page(withPageShare({
 
   recompute() {
     const d = this.data;
+    const homework = d.kind === 'homework';
     const plan = study.checkoutPlan({
-      courseCount: d.courseCount,
+      // 做作业：每份 WORK_UNITS 次，没有「答题退回」那一档
+      courseCount: homework ? d.courseCount * study.WORK_UNITS : d.courseCount,
       available: d.available,
       debt: d.debt,
-      answering: d.answering,
+      answering: homework ? false : d.answering,
       products: d.products,
       pickedKey: d.pickedKey
     });
-    let ctaText = '开始刷课';
+    let ctaText = homework ? '开始做作业' : '开始刷课';
     let ctaSub = '';
     if (!study.isOrderOpen()) {
       plan.step = 'blocked';
@@ -146,6 +186,8 @@ Page(withPageShare({
     } else if (plan.step === 'blocked') {
       ctaText = '暂时无法下单';
       ctaSub = '套餐暂不可购买，请联系开发者';
+    } else if (homework) {
+      ctaSub = '预留 ' + plan.estMax + ' 次，没做成的退回';
     } else {
       ctaSub = plan.estMax > plan.estMin
         ? '预留 ' + plan.estMax + ' 次，没答题的课退回'
@@ -280,8 +322,16 @@ Page(withPageShare({
 
   async submit(password) {
     this.setData({ busy: true, busyText: '正在提交', error: '' });
+    const homework = this.data.kind === 'homework';
     try {
-      const data = await task.submitTask({
+      const data = await task.submitTask(homework ? {
+        requestId: this._requestId || (this._requestId = task.newRequestId()),
+        username: this._username,
+        password,
+        kind: 'homework',
+        works: this._works || [],
+        submitMode: this.data.submitNow ? 'submit' : 'save'
+      } : {
         // 超时 / 断网重试复用同一 requestId：服务端可能已建单，幂等返回原任务，不会重复下单
         requestId: this._requestId || (this._requestId = task.newRequestId()),
         username: this._username,
@@ -297,7 +347,7 @@ Page(withPageShare({
         const acc = study.loadAccount(this._auth) || {};
         study.saveAccount(this._auth, { username: this._username, password, remember: acc.remember !== false });
       }
-      study.clearDraft(this._auth);
+      if (homework) study.clearWorkDraft(this._auth); else study.clearDraft(this._auth);
       wx.redirectTo({ url: '/subpackages/study/progress/progress?taskId=' + encodeURIComponent(data.taskId) });
     } catch (err) {
       const msg = (err && err.message) || '提交失败，请稍后重试';

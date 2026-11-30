@@ -23,7 +23,7 @@
     {
       "root": "subpackages/study",
       "name": "study",
-      "pages": ["submit/submit", "confirm/confirm", "orders/orders", "progress/progress", "invite/invite"]
+      "pages": ["submit/submit", "works/works", "confirm/confirm", "orders/orders", "progress/progress", "invite/invite"]
     },
     { "root": "subpackages/courses", "name": "courses", "pages": ["semester/semester"] }
   ],

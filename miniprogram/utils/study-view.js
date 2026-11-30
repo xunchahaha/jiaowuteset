@@ -190,9 +190,11 @@ function decorateRecord(t, now) {
   const st = taskStatus(t.status);
   const titles = (t.titles || []).filter(Boolean);
   const total = Number(t.totalCourses) || titles.length;
+  const homework = t.kind === 'homework';
+  const unit = homework ? ' 份' : ' 门';
   const name = titles.length
-    ? titles.slice(0, 2).join('、') + (total > 2 ? ' 等 ' + total + ' 门' : '')
-    : total + ' 门课程';
+    ? titles.slice(0, 2).join('、') + (total > 2 ? ' 等 ' + total + unit : '')
+    : total + (homework ? ' 份作业' : ' 门课程');
   const cost = study.taskCost(t);
   return {
     taskId: String(t.taskId),
@@ -200,7 +202,7 @@ function decorateRecord(t, now) {
     statusText: st.text,
     tone: st.tone,
     percent: t.status === 'done' ? 100 : clampPercent(t.overallPercent),
-    progressText: (Number(t.doneCourses) || 0) + '/' + total + ' 门',
+    progressText: homework ? total + ' 份作业' : (Number(t.doneCourses) || 0) + '/' + total + ' 门',
     timeText: study.formatTime(t.createdAt, now),
     costText: isTerminal(t.status) ? (cost.total ? '消耗 ' + cost.total + ' 次' : '未扣次数') : '',
     active: !isTerminal(t.status)
