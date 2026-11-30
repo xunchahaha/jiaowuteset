@@ -91,7 +91,8 @@ function decorateQuestion(q, idx) {
     options: (q.options || []).map(o => ({ key: o.key, text: o.text, on: picked.indexOf(o.key) >= 0 })),
     answer: q.answer || '',
     tone: src.tone,
-    sourceText: src.text,
+    // 主观题 AI 写了草稿（只保存给本人审核）
+    sourceText: q.source === 'own' && q.answer ? '待审核' : src.text,
     reason: q.reason || '',
     mark: q.mark || ''
   };

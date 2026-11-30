@@ -48,3 +48,10 @@ test('decorateWork：交完等老师批的显示「等老师批阅」，有分�
   assert.equal(hv.decorateWork({ status: 'submitted', review: 'graded', score: 90 }, 0).scoreText, '90 分');
   assert.equal(hv.decorateWork({ status: 'saved', review: 'pending' }, 0).scoreText, '');
 });
+
+test('decorateQuestion：主观题有 AI 草稿的标「待审核」', () => {
+  const q = hv.decorateQuestion({ source: 'own', answer: '一份草稿', reason: 'AI 写的草稿，审核后再提交' }, 0);
+  assert.equal(q.sourceText, '待审核');
+  assert.equal(q.tone, 'own');
+  assert.equal(hv.decorateQuestion({ source: 'own', reason: '要录音/上传' }, 0).sourceText, '需本人作答');
+});

@@ -71,7 +71,7 @@
         <view wx:if="{{w.note}}" class="{{w.status === 'failed' ? 'course-error' : (w.status === 'saved' ? 'course-note warn' : 'course-note')}}">{{w.note}}</view>
       </view>
       <view wx:if="{{t.hasQuestions}}" class="legend">
-        <text class="lg q-bank">题库</text><text class="lg q-ai">AI</text><text class="lg q-none">没答上</text><text class="lg q-own">需本人作答</text>
+        <text class="lg q-bank">题库</text><text class="lg q-ai">AI</text><text class="lg q-none">没答上</text><text class="lg q-own">待审核</text>
       </view>
     </block>
 
@@ -132,6 +132,7 @@
           <view wx:else class="sheet-empty">这道题没答上，留空了</view>
         </block>
         <view wx:if="{{detail.tone === 'ai'}}" class="sheet-hint">AI 作答，仅供参考</view>
+        <view wx:elif="{{detail.tone === 'own' && detail.answer}}" class="sheet-hint own">{{detail.reason}}</view>
       </scroll-view>
     </view>
   </view>

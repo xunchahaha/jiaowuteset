@@ -129,3 +129,4 @@
 .sheet-answer { font-size: 27rpx; color: var(--ink); line-height: 1.7; background: var(--soft); border-radius: 14rpx; padding: 20rpx; white-space: pre-wrap; word-break: break-all; }
 .sheet-empty { font-size: 26rpx; color: var(--muted); padding: 20rpx 0; }
 .sheet-hint { font-size: 22rpx; color: #6b4fbb; margin-top: 16rpx; }
+.sheet-hint.own { color: var(--warn); }
