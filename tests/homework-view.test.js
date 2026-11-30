@@ -42,3 +42,9 @@ test('decorateQuestion：本人作答的题带原因，未知来源按没答上'
   assert.equal(hv.decorateQuestion({ source: 'weird' }, 2).tone, 'none');
   assert.equal(hv.decorateQuestion({ source: 'weird' }, 2).no, 3);
 });
+
+test('decorateWork：交完等老师批的显示「等老师批阅」，有分数显示分数', () => {
+  assert.equal(hv.decorateWork({ status: 'submitted', review: 'pending', score: null }, 0).scoreText, '等老师批阅');
+  assert.equal(hv.decorateWork({ status: 'submitted', review: 'graded', score: 90 }, 0).scoreText, '90 分');
+  assert.equal(hv.decorateWork({ status: 'saved', review: 'pending' }, 0).scoreText, '');
+});

@@ -115,7 +115,8 @@ function decorateWork(w, idx) {
     status: w.status || 'queued',
     statusText: w.status === 'running' ? (PHASE_TEXT[w.phase] || st.text) : st.text,
     tone: st.tone,
-    scoreText: hasScore ? String(Math.round(Number(w.score) * 10) / 10) + ' 分' : '',
+    // 有主观题的作业交完要等老师批，平台不给分数和对错
+    scoreText: hasScore ? String(Math.round(Number(w.score) * 10) / 10) + ' 分' : (w.status === 'submitted' && w.review === 'pending' ? '等老师批阅' : ''),
     countText: parts.join(' · '),
     coverage: w.total ? clampPercent((Number(w.answered) || 0) * 100 / Number(w.total)) : 0,
     note: w.status === 'failed' ? (w.error || '') : (w.note || ''),
