@@ -1,6 +1,10 @@
 const { getLatestNotice, getPopupNotice, reportVisit } = require('./utils/notices');
 const { queueUpdateAnnouncement } = require('./utils/update-notice');
 const { migrateLegacyCache } = require('./utils/cache');
+const demo = require('./utils/demo');
+
+// 内置测试账号（123456 / 123456）：api 的请求在本地生成数据，必须在任何页面调 api 之前装上
+demo.install(require('./utils/api'));
 
 const LAST_SEEN_VERSION_STORAGE_KEY = 'lastSeenMiniProgramVersion';
 const FORCED_NOTICE_STORAGE_KEY = 'lastForcedNoticeId';
@@ -21,6 +25,9 @@ App({
 
   // 每次打开（含从后台切回，30 分钟内只报一次）上报一次访问，管理看板据此看访问人数和用户状态
   onShow: function () {
+    if (demo.isDemoSession()) {
+      return;
+    }
     let platform = '';
     try {
       const info = typeof wx.getDeviceInfo === 'function' ? wx.getDeviceInfo() : wx.getSystemInfoSync();

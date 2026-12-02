@@ -5,11 +5,13 @@ const { getLatestNotice, getBannerNotice, getNotice, refreshNotices } = require(
 const { openPendingAnnouncement } = require('../../utils/update-notice');
 const payment = require('../../utils/payment');
 const study = require('../../utils/study');
+const demo = require('../../utils/demo');
 
 Page(withPageShare({
   data: {
     displayName: '',
     offlineMode: false,
+    demo: false,
     notice: getBannerNotice(),
     studyCredits: 0,
     studyLocked: !study.isOrderOpen()
@@ -36,10 +38,18 @@ Page(withPageShare({
     }
 
     const userInfo = auth.userInfo || {};
+    const isDemo = demo.isDemoAuth(auth);
     this.setData({
       displayName: userInfo.user_name || userInfo.userName || '',
-      offlineMode: !!auth.offline
+      offlineMode: !!auth.offline,
+      demo: isDemo
     });
+    // 测试账号纯本地：不查次数、不拉云端公告，只显示本机已有的公告
+    if (isDemo) {
+      this.setData({ notice: getBannerNotice() });
+      this.openUpdateAnnouncement();
+      return;
+    }
     this.refreshStudyCredits();
     this.setData({ notice: getBannerNotice(), studyLocked: !study.isOrderOpen() });
     this.openUpdateAnnouncement();

@@ -2,6 +2,7 @@ const api = require('../../utils/api');
 const { withPageShare } = require('../../utils/share');
 const { warmEssentialCaches } = require('../../utils/warm-cache');
 const study = require('../../utils/study');
+const demo = require('../../utils/demo');
 const { getNotice, refreshNotices } = require('../../utils/notices');
 const { openPendingAnnouncement } = require('../../utils/update-notice');
 
@@ -94,6 +95,7 @@ function clearOfflineAuth(auth) {
 Page(withPageShare({
   data: {
     studyLocked: !study.isOrderOpen(),
+    hideStudy: false,
     username: '',
     password: '',
     loading: false,
@@ -225,6 +227,8 @@ Page(withPageShare({
   },
   onShow() {
     this.loadSavedAccounts();
+    // 这台手机上次登录的是测试账号：登录页也不显示学习助手
+    this.setData({ hideStudy: demo.isDemoDevice() });
 
     // Token 检查逻辑保持不变
     const auth = wx.getStorageSync('auth');
@@ -328,6 +332,7 @@ Page(withPageShare({
           bizTypes
         };
         wx.setStorageSync('auth', auth);
+        demo.markDevice(auth);
         this.saveAccounts(username, password, this.data.remember, auth);
         // 主动登录（可能换了账号）时不走节流，立即预热。
         warmEssentialCaches(auth, { force: true }).catch((err) => {

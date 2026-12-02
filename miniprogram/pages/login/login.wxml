@@ -30,6 +30,7 @@
     <t-button block size="large" theme="primary" loading="{{loading}}" disabled="{{loading}}" bind:tap="onLogin">登录</t-button>
     <view class="tip">仅在自己的设备上记住密码；已保存账号可点选切换。</view>
 
+    <block wx:if="{{!hideStudy}}">
     <view class="new-student-divider">
       <view class="divider-line"></view>
       <text class="divider-text">更多服务</text>
@@ -44,5 +45,6 @@
       </view>
       <t-icon name="chevron-right" size="36rpx" color="#376da6" />
     </view>
+    </block>
   </view>
 </view>

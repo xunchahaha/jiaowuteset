@@ -6,35 +6,37 @@
 // forcePopup：首条公告带此标记时，每台设备进入首页都会强制看一次（按公告 id 记录，
 // 不依赖版本号变化 —— 预览 / 体验版版本号恒为 dev-build，只靠版本号永远弹不出来）。
 const config = require('./notification-config');
+const demo = require('./demo');
 
 const FUNCTION_NAME = 'noticeFunctions';
 const CACHE_KEY = 'cloudNotices';
 const REFRESH_TIMEOUT_MS = 8000;
 const MIN_REFRESH_INTERVAL_MS = 60 * 1000;
 
+// 学习助手停止接单时用的维护 / 退款公告：不在内置列表里（正常接单时不能给新安装的设备弹），
+// 只在下单关闭、入口引导退款时按 id 取（study.openEntry）；云端重新发布时以云端那份为准。
+const STUDY_MAINTENANCE_NOTICE = {
+  id: 'study-maintenance-20261022',
+  title: '学习助手维护中，剩余次数可退款',
+  summary: '暂停接新单，已提交的任务会继续完成。有剩余次数的同学进QQ群联系客服退款。',
+  publishedAt: '2026-10-22',
+  paragraphs: [
+    '学习助手正在维护，即日起暂停接新单，首页和登录页的「学习助手」入口暂时关闭。',
+    '已经提交的任务不受影响，会继续完成，并按实际完成情况结算次数，完成后照常发微信通知。',
+    '还有剩余次数、想要退款的同学，请加入下方「zd教务」QQ群联系客服处理。请不要在群里发送账号和密码。',
+    '恢复时间另行通知，给大家带来不便，敬请谅解。'
+  ],
+  contact: {
+    channel: 'QQ群',
+    name: 'zd教务',
+    instructions: '长按下方图片保存，再打开 QQ 扫码加入群聊，联系群内客服退款。',
+    caption: '点击图片可放大查看',
+    label: 'zd教务QQ群二维码，点击放大',
+    qr: 'feedback-group'
+  }
+};
+
 const BUNDLED_NOTICES = [
-  {
-    id: 'study-maintenance-20261022',
-    pinned: true,
-    forcePopup: true,
-    title: '学习助手维护中，剩余次数可退款',
-    summary: '暂停接新单，已提交的任务会继续完成。有剩余次数的同学进QQ群联系客服退款。',
-    publishedAt: '2026-10-22',
-    paragraphs: [
-      '学习助手正在维护，即日起暂停接新单，首页和登录页的「学习助手」入口暂时关闭。',
-      '已经提交的任务不受影响，会继续完成，并按实际完成情况结算次数，完成后照常发微信通知。',
-      '还有剩余次数、想要退款的同学，请加入下方「zd教务」QQ群联系客服处理。请不要在群里发送账号和密码。',
-      '恢复时间另行通知，给大家带来不便，敬请谅解。'
-    ],
-    contact: {
-      channel: 'QQ群',
-      name: 'zd教务',
-      instructions: '长按下方图片保存，再打开 QQ 扫码加入群聊，联系群内客服退款。',
-      caption: '点击图片可放大查看',
-      label: 'zd教务QQ群二维码，点击放大',
-      qr: 'feedback-group'
-    }
-  },
   {
     id: 'feedback-group-20260906',
     pinned: true,
@@ -165,10 +167,24 @@ function getAppConfig() {
   return c ? normalizeConfig(c.config) : null;
 }
 
-function currentNotices() { return readCache() || BUNDLED_NOTICES; }
+// 测试账号（或这台手机登录过测试账号）不展示学习助手：相关公告不进横幅、列表和进入弹窗
+function hideStudyNotices() { return demo.isDemoSession() || demo.isDemoDevice(); }
+function isStudyNotice(notice) {
+  const text = [notice.title, notice.summary].concat(notice.paragraphs || []).join('');
+  return /^study-/.test(notice.id || '') || /学习助手|刷课|学习次数|学习通/.test(text);
+}
+
+function currentNotices() {
+  const list = readCache() || BUNDLED_NOTICES;
+  return hideStudyNotices() ? list.filter((notice) => !isStudyNotice(notice)) : list;
+}
 
 function getLatestNotice() { return currentNotices()[0] || null; }
-function getNotice(id) { return currentNotices().find((notice) => notice.id === id) || null; }
+function getNotice(id) {
+  const found = currentNotices().find((notice) => notice.id === id);
+  if (found) return found;
+  return id === STUDY_MAINTENANCE_NOTICE.id && !hideStudyNotices() ? STUDY_MAINTENANCE_NOTICE : null;
+}
 function getNotices() {
   const list = currentNotices();
   return list.filter(notice => notice.pinned).concat(list.filter(notice => !notice.pinned));

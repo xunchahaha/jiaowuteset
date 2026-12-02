@@ -48,6 +48,8 @@ function loadApp(wx, noticeModule = notices) {
     console: { log() {}, error() {}, warn() {} },
     require: (name) => {
       if (name.endsWith('/notices')) return noticeModule;
+      if (name.endsWith('/demo')) return require('../miniprogram/utils/demo');
+      if (name.endsWith('/api')) return {};
       if (name.endsWith('/cache')) return { migrateLegacyCache() {} };
       return updateNotice;
     }
@@ -62,6 +64,8 @@ function loadHome(wx, noticeModule = notices) {
     wx,
     require: (name) => {
       if (name.endsWith('/notices')) return noticeModule;
+      if (name.endsWith('/demo')) return require('../miniprogram/utils/demo');
+      if (name.endsWith('/api')) return {};
       if (name.endsWith('/update-notice')) return updateNotice;
       if (name.endsWith('/study')) return { isOrderOpen: () => true };
       return { withPageShare: (definition) => definition };
@@ -137,13 +141,19 @@ assert(env.storage.pendingAnnouncementView, 'A failed navigation must keep the a
 assert.equal(updateNotice.peekPendingAnnouncement(env.wx), latest.id);
 
 // 8) forcePopup：首条公告每台设备强制看一次（含新安装、版本号不变的预览版），按公告 id 记录
+//    内置公告现在没有强制弹窗（学习助手维护公告已撤下），这里用一条带 forcePopup 的公告测机制
 {
-  const forced = realNotices.getLatestNotice();
-  assert.equal(forced.forcePopup, true);
+  assert.equal(realNotices.getPopupNotice(true), null, 'Bundled notices must not force a popup on fresh installs');
+  const forced = Object.assign({}, realNotices.getLatestNotice(), { id: 'forced-fixture', forcePopup: true });
+  const forcedNotices = Object.assign({}, realNotices, {
+    getLatestNotice: () => forced,
+    getPopupNotice: () => forced,
+    getNotice: (id) => (id === forced.id ? forced : realNotices.getNotice(id))
+  });
   const e = createEnv(() => 'dev-build');
   e.wx.setStorageSync('auth', { token: 'fixture-token' });
-  const a = loadApp(e.wx, realNotices);
-  const h = loadHome(e.wx, realNotices);
+  const a = loadApp(e.wx, forcedNotices);
+  const h = loadHome(e.wx, forcedNotices);
   a.onLaunch();                                         // 新安装
   h.onShow();
   const forcedUrl = '/subpackages/announcements/detail/detail?id=' + forced.id;

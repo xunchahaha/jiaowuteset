@@ -15,6 +15,8 @@ let auth = { token: 'fixture', offline: true, userInfo: { user_name: '示例同�
 vm.runInNewContext(read('pages/home/home.js'), {
   require: (name) => {
     if (name.endsWith('/notices')) return require('../miniprogram/utils/notices');
+    if (name.endsWith('/demo')) return require('../miniprogram/utils/demo');
+    if (name.endsWith('/api')) return {};
     if (name.endsWith('/update-notice')) return require('../miniprogram/utils/update-notice');
     if (name.endsWith('/study')) return require('../miniprogram/utils/study');
     return { withPageShare: (definition) => definition };

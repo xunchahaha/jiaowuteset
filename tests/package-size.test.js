@@ -55,7 +55,10 @@ vm.runInNewContext(fs.readFileSync(path.join(root, 'app.js'), 'utf8'), {
   App: (value) => { definition = value; },
   wx,
   console,
-  require: (name) => name.endsWith('/notices') ? require('../miniprogram/utils/notices') : require('../miniprogram/utils/update-notice')
+  require: (name) => name.endsWith('/notices') ? require('../miniprogram/utils/notices')
+    : name.endsWith('/demo') ? require('../miniprogram/utils/demo')
+    : name.endsWith('/api') ? {}
+    : require('../miniprogram/utils/update-notice')
 });
 definition.onLaunch();
 assert.equal(typeof ready, 'function', 'Update manager must remain active');
