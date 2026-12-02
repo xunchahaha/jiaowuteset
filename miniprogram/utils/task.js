@@ -13,10 +13,10 @@ const SCAN_TIMEOUT_MS = 130000;
  */
 function call(type, params = {}, options = {}) {
   if (!config.cloudEnvId) {
-    return Promise.reject(new Error('刷课服务尚未配置云开发环境，请联系开发者完成部署'));
+    return Promise.reject(new Error('学习助手尚未配置云开发环境，请联系开发者完成部署'));
   }
   if (!wx.cloud || typeof wx.cloud.callFunction !== 'function') {
-    return Promise.reject(new Error('请升级微信后再使用刷课服务'));
+    return Promise.reject(new Error('请升级微信后再使用学习助手'));
   }
   if (!initialized) {
     wx.cloud.init({ env: config.cloudEnvId, traceUser: false });
@@ -29,7 +29,7 @@ function call(type, params = {}, options = {}) {
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
-      reject(new Error('刷课服务响应超时（超过 ' + Math.round(timeoutMs / 1000) + ' 秒），请检查网络后重试'));
+      reject(new Error('学习助手响应超时（超过 ' + Math.round(timeoutMs / 1000) + ' 秒），请检查网络后重试'));
     }, timeoutMs);
     const done = (fn, arg) => {
       if (settled) return;
@@ -43,12 +43,12 @@ function call(type, params = {}, options = {}) {
       success: response => {
         const result = response.result;
         if (!result || !result.success) {
-          done(reject, new Error((result && result.errMsg) || '刷课服务返回异常'));
+          done(reject, new Error((result && result.errMsg) || '学习助手返回异常'));
         } else {
           done(resolve, result.data);
         }
       },
-      fail: () => done(reject, new Error('刷课服务连接失败，请检查网络或云函数部署'))
+      fail: () => done(reject, new Error('学习助手连接失败，请检查网络或云函数部署'))
     });
   });
 }

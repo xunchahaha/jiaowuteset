@@ -41,7 +41,7 @@ function isOrderOpen() {
   const cfg = notices.getAppConfig();
   return cfg && typeof cfg.orderOpen === 'boolean' ? cfg.orderOpen : DEFAULT_ORDER_OPEN;
 }
-const ORDER_CLOSED_TEXT = '刷课服务暂不支持下单，已提交的任务会继续刷完';
+const ORDER_CLOSED_TEXT = '学习助手暂不支持下单，已提交的任务会继续完成';
 /** 维护期间退款联系方式：维护公告里有 QQ 群二维码 */
 const REFUND_NOTICE_ID = 'study-maintenance-20261022';
 
@@ -52,8 +52,8 @@ function openEntry() {
     return;
   }
   wx.showModal({
-    title: '刷课服务维护中',
-    content: '刷课服务正在维护，暂停接新单，已提交的任务会继续刷完。还有剩余次数的同学，可以加入 QQ 群联系客服退款。',
+    title: '学习助手维护中',
+    content: '学习助手正在维护，暂停接新单，已提交的任务会继续完成。还有剩余次数的同学，可以加入 QQ 群联系客服退款。',
     confirmText: '加群退款',
     cancelText: '知道了',
     success: res => {

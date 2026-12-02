@@ -14,10 +14,10 @@ const PAGE_TITLE_MAP = {
   'pages/exam/exam': '考试安排',
   'pages/textbook/textbook': '教材',
   'pages/textbook-detail/textbook-detail': '教材详情',
-  'subpackages/study/submit/submit': '刷课服务',
+  'subpackages/study/submit/submit': '学习助手',
   'subpackages/study/confirm/confirm': '确认订单',
   'subpackages/study/orders/orders': '个人中心',
-  'subpackages/study/progress/progress': '刷课进度',
+  'subpackages/study/progress/progress': '学习进度',
   'subpackages/study/invite/invite': '好友助力'
 };
 
@@ -31,15 +31,15 @@ const APP_CARD = {
 // 刷课下单关闭时不再宣传下单，只说已有任务能查进度（开关随时可能被看板切换，分享时才取）
 const STUDY_CARD_OPEN = {
   theme: 'slate',
-  eyebrow: '刷课服务',
-  headline: '学习通刷课',
+  eyebrow: '学习助手',
+  headline: '学习通网课辅助',
   sub: '选课下单，进度随时可查',
-  chips: ['自动刷视频', '可选自动答题', '失败不扣次数']
+  chips: ['课程学习跟进', '可选智能答题', '失败不扣次数']
 };
 const STUDY_CARD_CLOSED = {
   theme: 'slate',
-  eyebrow: '刷课服务',
-  headline: '学习通刷课',
+  eyebrow: '学习助手',
+  headline: '学习通网课辅助',
   sub: '暂停接单，已提交的任务进度随时可查'
 };
 // 页面没有自己的 getShareCard 时用这里的默认卡片

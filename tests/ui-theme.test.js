@@ -51,7 +51,7 @@ global.wx = {
 assert.equal(page.data.studyLocked, true);
 assert(home.includes("studyLocked ? 'lock-on'"));
 page.goStudy();
-assert.equal(modals[0].title, '刷课服务维护中');
+assert.equal(modals[0].title, '学习助手维护中');
 assert.equal(modals[0].confirmText, '加群退款');
 assert.equal(navigations.pop(), '/subpackages/announcements/detail/detail?id=study-maintenance-20261022');
 assert(require('../miniprogram/utils/notices').getNotice('study-maintenance-20261022').contact);

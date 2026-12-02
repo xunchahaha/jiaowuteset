@@ -50,7 +50,7 @@ Page(withPageShare({
 
   getShareConfig() {
     const homework = this.data.t && this.data.t.kind === 'homework';
-    return { title: homework ? '作业进度' : '刷课进度', path: '/subpackages/study/progress/progress?taskId=' + this._taskId };
+    return { title: homework ? '作业进度' : '学习进度', path: '/subpackages/study/progress/progress?taskId=' + this._taskId };
   },
 
   getShareCard() {
@@ -59,7 +59,7 @@ Page(withPageShare({
     const tone = { danger: 'red', ok: 'green', warn: 'amber' }[t.tone] || 'slate';
     return {
       theme: tone,
-      eyebrow: t.kind === 'homework' ? '作业进度' : '刷课进度',
+      eyebrow: t.kind === 'homework' ? '作业进度' : '学习进度',
       headline: t.headline,
       sub: t.subline,
       progress: t.percent,

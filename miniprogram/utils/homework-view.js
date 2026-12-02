@@ -137,10 +137,10 @@ function decorateHomeworkTask(p) {
   const terminal = TERMINAL.indexOf(status) >= 0;
 
   let headline = '排队中';
-  let subline = '马上开始，可以先退出，做完会通知你';
+  let subline = '马上开始，可以先退出，完成后会通知你';
   let tone = 'muted';
   if (status === 'running') {
-    headline = '做作业中';
+    headline = '作业进行中';
     subline = '已完成 ' + finished + '/' + total + ' 份';
     tone = 'brand';
   } else if (status === 'done') {

@@ -23,7 +23,7 @@ Page(withPageShare({
     courseFold: COURSE_FOLD,
     coursesExpanded: false,
 
-    answering: false,         // 自动答题（= 服务端 useTiku）
+    answering: false,         // 智能答题（= 服务端 useTiku）
     forceAnswer: false,       // 有「答题解锁」章节 → 强制开启
     answerNotice: study.ANSWER_NOTICE.brief,   // 开关下常驻的效果说明（被强制开启时看不到弹窗，靠它）
     notify: false,
@@ -43,7 +43,7 @@ Page(withPageShare({
     estMax: 0,
     product: null,
     times: 0,
-    ctaText: '开始刷课',
+    ctaText: '开始学习',
     ctaSub: '',
 
     busy: false,
@@ -56,7 +56,7 @@ Page(withPageShare({
     // 刷课不要求登录教务：没登录用游客作用域
     const auth = this._auth = study.currentScope();
     const homework = !!(options && options.kind === 'homework');
-    if (homework) this.setData({ kind: 'homework', ctaText: '开始做作业' });
+    if (homework) this.setData({ kind: 'homework', ctaText: '开始作业辅导' });
 
     // 草稿是基线（确认页被系统回收也能恢复课程）；eventChannel 是主通道，带内存里的密码
     const draft = homework ? study.loadWorkDraft(auth) : study.loadDraft(auth);
@@ -69,7 +69,7 @@ Page(withPageShare({
   onUnload() { this._destroyed = true; },
 
   getShareConfig() {
-    return { title: '刷课服务', path: '/subpackages/study/submit/submit' };
+    return { title: '学习助手', path: '/subpackages/study/submit/submit' };
   },
 
   // ---------- 课程 / 账号 ----------
@@ -172,7 +172,7 @@ Page(withPageShare({
       products: d.products,
       pickedKey: d.pickedKey
     });
-    let ctaText = homework ? '开始做作业' : '开始刷课';
+    let ctaText = homework ? '开始作业辅导' : '开始学习';
     let ctaSub = '';
     if (!study.isOrderOpen()) {
       plan.step = 'blocked';
@@ -209,7 +209,7 @@ Page(withPageShare({
     const p = this.data.products.find(x => x.key === e.currentTarget.dataset.key);
     if (!p) return;
     if (p.disabled) {
-      wx.showToast({ title: study.isOrderOpen() ? 'iOS 单笔最低 1 元，请选其它档位' : '刷课暂不支持下单', icon: 'none' });
+      wx.showToast({ title: study.isOrderOpen() ? 'iOS 单笔最低 1 元，请选其它档位' : '暂不支持下单', icon: 'none' });
       return;
     }
     this.setData({ pickedKey: p.key });

@@ -12,8 +12,8 @@
   <block wx:elif="{{mode === 'visit'}}">
     <view class="hero">
       <view class="hero-eyebrow">好友助力</view>
-      <view class="hero-title">你的好友正在领刷课次数</view>
-      <view class="hero-desc">登录学习通、查看一下自己的课程，就能帮 TA 领 {{v.reward}} 次刷课次数，不用付费</view>
+      <view class="hero-title">你的好友正在领学习次数</view>
+      <view class="hero-desc">登录学习通、查看一下自己的课程，就能帮 TA 领 {{v.reward}} 次学习次数，不用付费</view>
       <view class="help-steps">
         <view class="help-step">
           <view class="help-num">1</view>
@@ -40,13 +40,13 @@
       <t-button theme="primary" block size="large" class="cta" loading="{{accepting}}" disabled="{{accepting}}" bind:tap="onAccept">
         {{visitBound ? '继续去登录学习通' : '帮 TA 助力'}}
       </t-button>
-      <view class="cta-note">只有第一次使用刷课的同学能助力，每人只能助力一次</view>
+      <view class="cta-note">只有第一次使用学习助手的同学能助力，每人只能助力一次</view>
     </view>
 
     <view class="card me-too" bind:tap="onSwitchMine">
       <view class="me-too-icon"><t-icon name="gift" size="40rpx" /></view>
       <view class="me-too-main">
-        <view class="me-too-title">我也要领刷课次数</view>
+        <view class="me-too-title">我也要领学习次数</view>
         <view class="me-too-desc">邀请好友助力，每人最多领 {{v.maxRewards}} 次</view>
       </view>
       <t-icon name="chevron-right" size="32rpx" />
@@ -89,8 +89,8 @@
         <t-icon name="share" size="36rpx" />
         <text>邀请好友助力</text>
       </button>
-      <view wx:elif="{{v.full}}" class="share-btn done" bind:tap="onGoStudy">次数已到账，去刷课</view>
-      <view wx:else class="share-btn off">{{v.orderOpen ? '活动已结束' : '刷课暂停接单，活动暂停'}}</view>
+      <view wx:elif="{{v.full}}" class="share-btn done" bind:tap="onGoStudy">次数已到账，去学习</view>
+      <view wx:else class="share-btn off">{{v.orderOpen ? '活动已结束' : '暂停接单，活动暂停'}}</view>
     </view>
 
     <view class="section-head">
@@ -124,7 +124,7 @@
       </view>
       <view class="how-step">
         <view class="how-num">3</view>
-        <view class="how-text">助力成功，你立刻到账 {{v.reward}} 次刷课次数</view>
+        <view class="how-text">助力成功，你立刻到账 {{v.reward}} 次学习次数</view>
       </view>
     </view>
 

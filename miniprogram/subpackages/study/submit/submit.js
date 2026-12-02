@@ -18,7 +18,7 @@ function scanErrorMessage(err) {
   const msg = String((err && err.message) || '');
   if (/超时/.test(msg)) return '读取超时，可能是学习通响应慢，请稍后重试';
   if (/登录失败|密码|账号/.test(msg)) return '学习通登录失败：' + msg.replace(/^超星登录失败[:：]\s*/, '');
-  if (/连接失败|网络/.test(msg)) return '刷课服务器暂时连不上，请稍后重试';
+  if (/连接失败|网络/.test(msg)) return '学习服务器暂时连不上，请稍后重试';
   if (/繁忙|扫描中/.test(msg)) return msg;
   return msg || '读取课程失败，请重试';
 }
@@ -37,7 +37,7 @@ function blockReason(c) {
   }
   const finished = Number(c.finishedCount);
   if (jobs > 0 && c.finishedCount != null && finished >= jobs) {
-    return { tag: '已全部完成', text: '这门课的章节已全部完成，不用再刷' };
+    return { tag: '已全部完成', text: '这门课的章节已全部完成，不用再学' };
   }
   return null;
 }
@@ -113,7 +113,7 @@ Page(withPageShare({
   onUnload() { this._alive = false; this._destroyed = true; this.stopScanTimer(); },
 
   getShareConfig() {
-    return { title: '刷课服务', path: '/subpackages/study/submit/submit' };
+    return { title: '学习助手', path: '/subpackages/study/submit/submit' };
   },
 
   // ---------- 顶部 ----------

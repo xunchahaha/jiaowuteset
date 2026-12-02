@@ -555,7 +555,7 @@ test('活动页：好友点开卡片 → 帮 TA 助力 → 去刷课页登录学
   p2.onLoad({ code: 'fedcba9876543210' });
   await flush();
   await p2.onAccept();
-  assert.match(p2.data.visitText, /用过刷课/);
+  assert.match(p2.data.visitText, /用过学习助手/);
   assert.equal(w2.calls.navigateTo.length, 0);
 
   // 已经帮别人助力过：直接说明，不给按钮
@@ -670,7 +670,7 @@ test('确认页（作业）：每份 2 次，够了直接提交，关掉「直�
   assert.equal(page.data.courseCount, 2);
   assert.equal(page.data.step, 'submit');
   assert.equal(page.data.estMax, 4);
-  assert.equal(page.data.ctaText, '开始做作业');
+  assert.equal(page.data.ctaText, '开始作业辅导');
   assert.match(page.data.ctaSub, /预留 4 次/);
 
   page.onToggleSubmitNow({ detail: { value: false } });

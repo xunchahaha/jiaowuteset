@@ -17,7 +17,7 @@ test('进行中：在跑的课排最前，视频 / 测验明细可直接渲染',
       { courseId: 'c', clazzId: '1', title: '排队课', status: 'queued' }
     ]
   });
-  assert.equal(t.headline, '刷课中');
+  assert.equal(t.headline, '学习中');
   assert.equal(t.canCancel, true);
   assert.equal(t.costText, '');
   assert.equal(t.courses[0].title, '在刷课');
@@ -41,13 +41,13 @@ test('终态：写明本单消耗（刷课 + 答题）', () => {
     useTiku: true, courses: [] });
   assert.equal(t.isTerminal, true);
   assert.equal(t.percent, 100);
-  assert.equal(t.costText, '本单消耗 3 次（刷课 2 + 答题 1）');
+  assert.equal(t.costText, '本单消耗 3 次（课程 2 + 答题 1）');
 });
 
 test('失败 / 取消：未完成的不扣，文案说清楚', () => {
   const f = view.decorateTask({ status: 'failed', totalCourses: 1, doneCourses: 0, failedCourses: 1,
     error: '超星登录失败: 密码错误', courses: [] });
-  assert.equal(f.headline, '刷课失败');
+  assert.equal(f.headline, '学习失败');
   assert.equal(f.subline, '超星登录失败: 密码错误');
   assert.equal(f.costText, '本单未消耗次数');
   const c = view.decorateTask({ status: 'cancelled', doneCourses: 0, courses: [] });
@@ -72,7 +72,7 @@ test('无需刷的课（0 章节 / 早已完成）：标签直接写原因，本
       { courseId: '3', clazzId: '9', title: '数据结构', status: 'done', total: 10, done: 10, skipped: false }
     ] });
   assert.equal(t.costText, '本单消耗 1 次');
-  assert.equal(t.subline, '1 门课已刷完，2 门不用刷（不扣次数）');
+  assert.equal(t.subline, '1 门课已完成，2 门无需学习（不扣次数）');
   const byTitle = Object.fromEntries(t.courses.map(c => [c.title, c]));
   assert.equal(byTitle['26级高等数学I（A）'].statusText, '没有章节');
   assert.equal(byTitle['26级高等数学I（A）'].tone, 'muted');
@@ -85,7 +85,7 @@ test('无需刷的课（0 章节 / 早已完成）：标签直接写原因，本
 test('无需刷：全部都不用刷 → 未扣次数，文案说明原因', () => {
   const t = view.decorateTask({ status: 'done', totalCourses: 2, doneCourses: 2, skippedCourses: 2, courses: [] });
   assert.equal(t.costText, '本单未消耗次数');
-  assert.match(t.subline, /都不用刷/);
+  assert.match(t.subline, /都无需学习/);
   const r = view.decorateRecord({ taskId: 't_2', status: 'done', totalCourses: 2, doneCourses: 2,
     skippedCourses: 2, titles: ['车辆工程专业概论', '26级高等数学I（A）'], createdAt: Date.now() });
   assert.equal(r.costText, '未扣次数');

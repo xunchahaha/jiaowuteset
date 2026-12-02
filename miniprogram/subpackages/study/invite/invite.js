@@ -54,7 +54,7 @@ Page(withPageShare({
         patch.visitBound = !!(by && by.status === 'bound');
         patch.visitText = '';
         if (by && by.status !== 'bound') patch.visitText = '每人只能助力一次，你已经助力过了';
-        else if (!v.active) patch.visitText = v.orderOpen ? '活动已结束，下次再来吧' : '刷课服务暂停接单，助力活动暂停';
+        else if (!v.active) patch.visitText = v.orderOpen ? '活动已结束，下次再来吧' : '学习助手暂停接单，助力活动暂停';
       } else {
         patch.mode = 'mine';
         if (this._code && visiting && !visiting.valid) patch.notice = '邀请链接无效，请让好友重新分享';
@@ -105,9 +105,9 @@ Page(withPageShare({
 
   getShareConfig() {
     const v = this.data.v;
-    if (!v || !v.code) return { title: '刷课服务', path: '/subpackages/study/submit/submit' };
+    if (!v || !v.code) return { title: '学习助手', path: '/subpackages/study/submit/submit' };
     return {
-      title: v.shareTitle || '帮我助力一下，免费领刷课次数',
+      title: v.shareTitle || '帮我助力一下，免费领学习次数',
       path: '/subpackages/study/invite/invite?code=' + v.code
     };
   },
@@ -118,7 +118,7 @@ Page(withPageShare({
       theme: 'amber',
       eyebrow: '好友助力',
       headline: '帮我助力一下',
-      sub: '点开后登录学习通查看课程，就能帮我领 ' + (v.reward || 1) + ' 次刷课次数',
+      sub: '点开后登录学习通查看课程，就能帮我领 ' + (v.reward || 1) + ' 次学习次数',
       chips: ['新同学可助力', '登录即完成', '不用付费']
     };
   }

@@ -9,7 +9,7 @@ const TERMINAL = ['done', 'failed', 'cancelled'];
 /** tone 对应 study.wxss 里的 .tone-xxx 配色 */
 const TASK_STATUS = {
   queued: { text: '排队中', tone: 'muted' },
-  running: { text: '刷课中', tone: 'brand' },
+  running: { text: '学习中', tone: 'brand' },
   done: { text: '已完成', tone: 'ok' },
   failed: { text: '部分失败', tone: 'danger' },
   cancelled: { text: '已取消', tone: 'muted' },
@@ -18,7 +18,7 @@ const TASK_STATUS = {
 
 const COURSE_STATUS = {
   queued: { text: '排队中', tone: 'muted' },
-  running: { text: '刷课中', tone: 'brand' },
+  running: { text: '学习中', tone: 'brand' },
   done: { text: '已完成', tone: 'ok' },
   failed: { text: '失败', tone: 'danger' },
   cancelled: { text: '已取消', tone: 'muted' },
@@ -134,31 +134,31 @@ function decorateTask(p) {
     doneCourses: done, skippedCourses: payload.skippedCourses,
     answeredDoneCourses: payload.answeredDoneCourses, useTiku: payload.useTiku
   });
-  const skippedText = cost.skipped ? '，' + cost.skipped + ' 门不用刷（不扣次数）' : '';
+  const skippedText = cost.skipped ? '，' + cost.skipped + ' 门无需学习（不扣次数）' : '';
 
   let headline = st.text;
   let subline = '';
   if (status === 'queued') {
     headline = '排队中';
-    subline = '马上开始，可以先退出，刷完会通知你';
+    subline = '马上开始，可以先退出，完成后会通知你';
   } else if (status === 'running') {
-    headline = '刷课中';
-    subline = '已完成 ' + done + '/' + total + ' 门' + (running > 1 ? ' · ' + running + ' 门同时在刷' : '');
+    headline = '学习中';
+    subline = '已完成 ' + done + '/' + total + ' 门' + (running > 1 ? ' · ' + running + ' 门同时在学' : '');
   } else if (status === 'done') {
     headline = '全部完成';
     subline = cost.skipped
-      ? (cost.skipped >= total ? '选的课都不用刷（没有章节或早已完成），未扣次数'
-        : (total - cost.skipped) + ' 门课已刷完' + skippedText)
-      : total + ' 门课已刷完';
+      ? (cost.skipped >= total ? '选的课都无需学习（没有章节或早已完成），未扣次数'
+        : (total - cost.skipped) + ' 门课已完成' + skippedText)
+      : total + ' 门课已完成';
   } else if (status === 'failed') {
-    headline = done ? '部分课程失败' : '刷课失败';
+    headline = done ? '部分课程失败' : '学习失败';
     subline = payload.error || ('完成 ' + done + ' 门，失败 ' + failed + ' 门（失败的不扣次数）' + skippedText);
   } else if (status === 'cancelled') {
     headline = '已取消';
     subline = done ? '取消前已完成 ' + done + ' 门' : '未完成的课程不扣次数';
   } else if (status === 'paused_tiku') {
     headline = '已暂停';
-    subline = '答题次数达到上限，已刷部分保留';
+    subline = '答题次数达到上限，已完成部分保留';
   }
 
   const terminal = isTerminal(status);
@@ -179,7 +179,7 @@ function decorateTask(p) {
     canCancel: !terminal,
     costText: terminal
       ? (cost.total
-        ? '本单消耗 ' + cost.total + ' 次' + (cost.answered ? '（刷课 ' + cost.done + ' + 答题 ' + cost.answered + '）' : '')
+        ? '本单消耗 ' + cost.total + ' 次' + (cost.answered ? '（课程 ' + cost.done + ' + 答题 ' + cost.answered + '）' : '')
         : '本单未消耗次数')
       : ''
   };

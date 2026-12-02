@@ -75,7 +75,7 @@ Page(withPageShare({
   },
 
   getShareConfig() {
-    return { title: '刷课服务', path: '/subpackages/study/submit/submit' };
+    return { title: '学习助手', path: '/subpackages/study/submit/submit' };
   },
 
   onSwitchTab(e) { this.setData({ tab: e.currentTarget.dataset.tab }); },
@@ -101,7 +101,7 @@ Page(withPageShare({
     const p = this.data.products.find(x => x.key === e.currentTarget.dataset.key);
     if (!p || this.data.buying) return;
     if (p.disabled) {
-      wx.showToast({ title: study.isOrderOpen() ? 'iOS 单笔最低 1 元，请选其它档位' : '刷课暂不支持下单', icon: 'none' });
+      wx.showToast({ title: study.isOrderOpen() ? 'iOS 单笔最低 1 元，请选其它档位' : '暂不支持下单', icon: 'none' });
       return;
     }
     this.setData({ buying: p.key });

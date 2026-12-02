@@ -29,7 +29,7 @@
       <view class="hero-meta">
         <text wx:if="{{t.kind === 'homework'}}">{{t.metaText}}</text>
         <text wx:else>共 {{t.total}} 门 · 完成 {{t.done}}{{t.failed ? ' · 失败 ' + t.failed : ''}}</text>
-        <text wx:if="{{t.useTiku && t.kind !== 'homework'}}" class="tag tone-brand">自动答题</text>
+        <text wx:if="{{t.useTiku && t.kind !== 'homework'}}" class="tag tone-brand">智能答题</text>
       </view>
       <view wx:if="{{t.costText}}" class="hero-cost">{{t.costText}}</view>
     </view>
@@ -37,10 +37,10 @@
     <!-- 暂停 -->
     <view wx:if="{{t.isPaused}}" class="alert warn">
       <t-icon name="info-circle" size="32rpx" />
-      <text wx:if="{{t.useTiku}}" class="alert-text">这单的答题量超出了单门上限，已暂停以免多扣。已刷的部分都保留，请联系开发者处理。</text>
-      <text wx:elif="{{tikuBalance > 0}}" class="alert-text">题库次数用完已暂停，题库还剩 {{tikuBalance}} 题，可以接着刷。</text>
-      <text wx:else class="alert-text">题库次数用完已暂停，已刷的部分都保留。</text>
-      <text wx:if="{{!t.useTiku && tikuBalance > 0}}" class="alert-action" bind:tap="onResume">{{resuming ? '续跑中' : '继续刷'}}</text>
+      <text wx:if="{{t.useTiku}}" class="alert-text">这单的答题量超出了单门上限，已暂停以免多扣。已完成的部分都保留，请联系开发者处理。</text>
+      <text wx:elif="{{tikuBalance > 0}}" class="alert-text">题库次数用完已暂停，题库还剩 {{tikuBalance}} 题，可以继续。</text>
+      <text wx:else class="alert-text">题库次数用完已暂停，已完成的部分都保留。</text>
+      <text wx:if="{{!t.useTiku && tikuBalance > 0}}" class="alert-action" bind:tap="onResume">{{resuming ? '续跑中' : '继续'}}</text>
     </view>
 
     <!-- 做作业：每份作业一张卡，题号方块按答案来源上色，点开看详情 -->
@@ -102,9 +102,9 @@
           <view wx:if="{{a.percent >= 0}}" class="act-bar"><template is="bar" data="{{percent: a.percent, tone: 'brand'}}" /></view>
         </view>
       </view>
-      <view wx:if="{{c.activesMore}}" class="act-more">还有 {{c.activesMore}} 个章节同时在刷</view>
+      <view wx:if="{{c.activesMore}}" class="act-more">还有 {{c.activesMore}} 个章节同时在学</view>
 
-      <view wx:if="{{c.answered && t.useTiku}}" class="course-note">已自动答题</view>
+      <view wx:if="{{c.answered && t.useTiku}}" class="course-note">已完成答题</view>
       <view wx:if="{{c.error}}" class="course-error">{{c.error}}</view>
     </view>
     </block>
@@ -152,7 +152,7 @@
         <t-button theme="light" size="large" block bind:tap="onGoMe">我的记录</t-button>
       </view>
       <view class="footer-btn-item">
-        <t-button theme="primary" size="large" block bind:tap="onGoSubmit">{{t.kind === 'homework' ? '再做几份' : '再刷一批'}}</t-button>
+        <t-button theme="primary" size="large" block bind:tap="onGoSubmit">{{t.kind === 'homework' ? '再选几份' : '再选一批'}}</t-button>
       </view>
     </view>
   </view>

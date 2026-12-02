@@ -48,7 +48,7 @@ Page(withPageShare({
   onUnload() { this._destroyed = true; },
 
   getShareConfig() {
-    return { title: '做作业', path: '/subpackages/study/submit/submit?mode=homework' };
+    return { title: '作业辅导', path: '/subpackages/study/submit/submit?mode=homework' };
   },
 
   async refreshWallet() {

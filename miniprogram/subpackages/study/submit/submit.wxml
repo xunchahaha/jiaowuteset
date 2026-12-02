@@ -4,13 +4,13 @@
   <template is="steps" data="{{step: scanned ? 2 : 1, available}}" />
 
   <view wx:if="{{orderOpen}}" class="seg">
-    <view class="seg-item {{mode === 'course' ? 'on' : ''}}" data-mode="course" bind:tap="onMode">刷课</view>
+    <view class="seg-item {{mode === 'course' ? 'on' : ''}}" data-mode="course" bind:tap="onMode">课程</view>
     <view class="seg-item {{mode === 'homework' ? 'on' : ''}}" data-mode="homework" bind:tap="onMode">作业</view>
   </view>
 
   <view wx:if="{{runningTaskId}}" class="running" bind:tap="onGoRunning">
     <view class="running-dot"></view>
-    <text class="running-text">有任务正在刷课，点这里看进度</text>
+    <text class="running-text">有任务正在进行，点这里看进度</text>
     <t-icon name="chevron-right" size="32rpx" />
   </view>
 
@@ -104,7 +104,7 @@
   <!-- ② 选课 -->
   <block wx:if="{{scanned}}">
     <view class="section-head">
-      <view class="section-title">{{mode === 'homework' ? '选择课程' : '选择要刷的课程'}}</view>
+      <view class="section-title">选择课程</view>
       <text wx:if="{{courses.length && mode === 'course'}}" class="link" bind:tap="onToggleAll">{{allSelected ? '取消全选' : '全选'}}</text>
     </view>
 
@@ -134,7 +134,7 @@
           <text wx:if="{{item.chapterCount}}"> · {{item.chapterCount}} 个章节</text>
         </view>
         <view wx:if="{{item.blockedTag}}" class="tag tone-muted course-tag">{{item.blockedTag}}</view>
-        <view wx:elif="{{item.needUnlock}}" class="tag tone-warn course-tag">有答题解锁章节，需开自动答题</view>
+        <view wx:elif="{{item.needUnlock}}" class="tag tone-warn course-tag">有答题解锁章节，需开智能答题</view>
       </view>
     </view>
     </block>

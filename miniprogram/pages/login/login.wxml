@@ -36,11 +36,11 @@
       <view class="divider-line"></view>
     </view>
 
-    <view class="admission-entry" bindtap="goStudy" aria-role="button" aria-label="刷课服务">
+    <view class="admission-entry" bindtap="goStudy" aria-role="button" aria-label="学习助手">
       <view class="admission-entry-icon"><t-icon name="{{studyLocked ? 'lock-on' : 'play-circle'}}" size="40rpx" /></view>
       <view class="admission-entry-copy">
-        <view class="admission-entry-title">刷课服务<text class="entry-badge">{{studyLocked ? '维护中' : '新'}}</text></view>
-        <view class="admission-entry-desc">{{studyLocked ? '暂停接单，剩余次数可联系退款' : '无需教务账号，用学习通账号即可刷课'}}</view>
+        <view class="admission-entry-title">学习助手<text class="entry-badge">{{studyLocked ? '维护中' : '新'}}</text></view>
+        <view class="admission-entry-desc">{{studyLocked ? '暂停接单，剩余次数可联系退款' : '无需教务账号，登录学习通即可使用'}}</view>
       </view>
       <t-icon name="chevron-right" size="36rpx" color="#376da6" />
     </view>

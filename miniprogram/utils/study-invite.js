@@ -16,7 +16,7 @@ function slotCount(cfg) {
 const HELPER_TEXT = {
   bound: { text: '已接受邀请，待登录学习通', tone: 'warn' },
   done: { text: '助力成功', tone: 'ok' },
-  old_user: { text: '用过刷课，不能助力', tone: 'muted' },
+  old_user: { text: '用过学习助手，不能助力', tone: 'muted' },
   dup_account: { text: '学习通账号已助力过', tone: 'muted' }
 };
 
@@ -95,7 +95,7 @@ const ACCEPT_TEXT = {
   done: '你已经帮这位好友助力成功了',
   other: '你已经接受过其他好友的邀请，每人只能助力一次',
   self: '这是你自己的邀请，分享给好友让 TA 来助力吧',
-  old_user: '你之前用过刷课，助力只限第一次使用刷课的新同学',
+  old_user: '你之前用过学习助手，助力只限第一次使用学习助手的新同学',
   dup_account: '这个学习通账号已经助力过了',
   closed: '活动已结束，下次再来吧',
   invalid: '邀请链接无效，请让好友重新分享'
@@ -109,8 +109,8 @@ function acceptText(status) {
 function scanResultNotice(invite) {
   if (!invite || !invite.status) return null;
   switch (invite.status) {
-    case 'done': return { tone: 'ok', title: '助力成功', text: '已帮好友完成助力，好友的刷课次数已到账。你也可以邀请好友，免费领次数。' };
-    case 'old_user': return { tone: 'muted', title: '', text: '你之前用过刷课，这次没能帮好友助力（助力只限新同学）' };
+    case 'done': return { tone: 'ok', title: '助力成功', text: '已帮好友完成助力，好友的学习次数已到账。你也可以邀请好友，免费领次数。' };
+    case 'old_user': return { tone: 'muted', title: '', text: '你之前用过学习助手，这次没能帮好友助力（助力只限新同学）' };
     case 'dup_account': return { tone: 'muted', title: '', text: '这个学习通账号已经助力过了，这次没能帮好友助力' };
     case 'no_course': return { tone: 'warn', title: '', text: '没读到进行中的课程，助力还没完成；有课程后再读取一次即可' };
     case 'closed': return { tone: 'muted', title: '', text: '活动已结束，这次没能帮好友助力' };

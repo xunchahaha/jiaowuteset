@@ -16,7 +16,7 @@
     <!-- 订单内容 -->
     <view class="card">
       <view class="card-head">
-        <view class="card-title">{{kind === 'homework' ? '做 ' + courseCount + ' 份作业' : '刷 ' + courseCount + ' 门课'}}</view>
+        <view class="card-title">{{kind === 'homework' ? courseCount + ' 份作业' : courseCount + ' 门课'}}</view>
         <text class="link" bind:tap="onBack">修改</text>
       </view>
       <view wx:for="{{courses}}" wx:key="courseId" wx:if="{{coursesExpanded || index < courseFold}}" class="line">
@@ -57,10 +57,10 @@
       <view class="opt">
         <view class="opt-main">
           <view class="opt-title">
-            <text>自动答题</text>
+            <text>智能答题</text>
             <text wx:if="{{forceAnswer}}" class="tag tone-warn opt-tag">必须开启</text>
           </view>
-          <view class="opt-desc">章节测验由题库 + AI 自动作答。开启后每门课先预留 2 次，刷完按实际扣：没有测验或没答题的课只扣 1 次，多的退回。</view>
+          <view class="opt-desc">章节测验由题库 + AI 辅助作答。开启后每门课先预留 2 次，完成后按实际扣：没有测验或没答题的课只扣 1 次，多的退回。</view>
           <view class="opt-note">{{answerNotice}}</view>
         </view>
         <t-switch value="{{answering}}" bind:change="onToggleAnswer" />
@@ -69,7 +69,7 @@
       <view class="opt-sep"></view>
       <view class="opt">
         <view class="opt-main">
-          <view class="opt-title">{{kind === 'homework' ? '做完通知我' : '刷完通知我'}}</view>
+          <view class="opt-title">完成后通知我</view>
           <view class="opt-desc">完成或失败时发一条微信服务通知</view>
         </view>
         <t-switch value="{{notify}}" bind:change="onToggleNotify" />
@@ -85,11 +85,11 @@
           <text>{{courseCount * workUnit}} 次</text>
         </view>
         <view wx:else class="bill-row">
-          <text>刷课 {{courseCount}} 门 × 1 次</text>
+          <text>课程 {{courseCount}} 门 × 1 次</text>
           <text>{{courseCount}} 次</text>
         </view>
         <view wx:if="{{answering && kind !== 'homework'}}" class="bill-row">
-          <text>自动答题预留（没答题的课退回）</text>
+          <text>智能答题预留（没答题的课退回）</text>
           <text>{{courseCount}} 次</text>
         </view>
         <view wx:if="{{debt}}" class="bill-row danger">
