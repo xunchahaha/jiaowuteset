@@ -1,7 +1,9 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const Module = require('module');
+const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 
 const auth = { token: 't', secret: 's', userInfo: { user_code: 'u1' }, bizTypes: [{ id: '1' }] };
 
@@ -205,4 +207,71 @@ test('课程详情页单查一门：离线时只用缓存，过期的方案在�
 
   await coursePlan.lookupCourseTag(auth, '1', { courseName: '数据库原理' }, { now: 1000 + 8 * 24 * 3600 * 1000 });
   assert.deepEqual(log, ['plan']);
+});
+
+// 预热和全部课程页都会 require 到 api.js，同样换成桩；没桩的接口一律失败（预热里各自吞掉）。
+const utilsDir = path.resolve(__dirname, '../miniprogram/utils');
+function loadUtil(name, api) {
+  Object.keys(require.cache).filter((file) => file.startsWith(utilsDir)).forEach((file) => delete require.cache[file]);
+  const original = Module._load;
+  Module._load = function (request, parent, isMain) {
+    if (request === './api') return api;
+    return original.call(this, request, parent, isMain);
+  };
+  try {
+    return require(path.join(utilsDir, name));
+  } finally {
+    Module._load = original;
+  }
+}
+
+function loadSemesterPage(api) {
+  let page;
+  const file = path.resolve(__dirname, '../miniprogram/subpackages/courses/semester/semester.js');
+  vm.runInNewContext(fs.readFileSync(file, 'utf8'), {
+    wx: global.wx, console, setTimeout, clearTimeout,
+    Page: (definition) => { page = definition; },
+    require: (name) => (name.endsWith('/api') ? api : require(path.join(utilsDir, path.basename(name))))
+  });
+  page.setData = (patch) => Object.assign(page.data, patch);
+  return page;
+}
+
+test('全部课程跟着登录预热：没在线点开过，晚上离线也能看；白天打开内容一样不重刷', async () => {
+  const log = [];
+  const wx = createWx();
+  global.wx = wx;
+  const stubs = Object.assign(stubApi(log), {
+    getSemesters: async () => ({ semesters: [{ id: 202, year: '2026-2027', season: '秋', current: true }] })
+  });
+  const api = new Proxy(stubs, {
+    get: (target, key) => target[key] || (key === 'then' ? undefined : async () => { throw new Error('not stubbed'); })
+  });
+  await loadUtil('warm-cache.js', api).warmEssentialCaches(auth, { force: true });
+  assert(log.includes('lessons:202'));
+
+  wx.store.set('auth', Object.assign({}, auth, { offline: true }));
+  log.length = 0;
+  const offline = loadSemesterPage(api);
+  offline.onLoad({ semesterId: '202' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(offline.data.error, '');
+  assert.equal(offline.data.total, 4);
+  assert.equal(offline.data.semesterLabel, '2026-2027 秋季学期');
+  assert.match(offline.data.cacheNotice, /离线模式/);
+  assert.deepEqual(log, []);
+
+  wx.store.set('auth', auth);
+  const online = loadSemesterPage(api);
+  let applied = 0;
+  const applyPayload = online.applyPayload;
+  online.applyPayload = function (payload, meta) {
+    applied += 1;
+    return applyPayload.call(this, payload, meta);
+  };
+  online.onLoad({ semesterId: '202' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(log, ['lessons:202']);
+  assert.equal(applied, 1, 'Prewarmed payload matches the page payload, so the refresh does not re-render');
+  assert.equal(online.data.cacheNotice, '');
 });

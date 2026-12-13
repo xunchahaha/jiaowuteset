@@ -1,7 +1,7 @@
 const api = require('../../../utils/api');
-const { buildScopedCacheKey, loadWithCache } = require('../../../utils/cache');
-const { extractSemesterList, pickCurrentSemesterItem } = require('../../../utils/semester');
-const { loadSemesterCourses } = require('../../../utils/course-plan');
+const { loadWithCache } = require('../../../utils/cache');
+const { extractSemesterList, pickCurrentSemesterItem, formatSemesterLabel } = require('../../../utils/semester');
+const { semesterCoursesCacheKey, loadSemesterCoursesPayload } = require('../../../utils/course-plan');
 
 const LESSON_DETAIL_KEY = 'currentLessonDetail';
 const FILTERS = [
@@ -23,12 +23,6 @@ function decodeOption(value) {
   } catch (err) {
     return String(value);
   }
-}
-
-function semesterLabel(item) {
-  if (!item) return '';
-  if (item.year && item.season) return item.year + ' ' + item.season + '季学期';
-  return item.code || item.name || '';
 }
 
 function findSemester(data, semesterId) {
@@ -76,7 +70,7 @@ Page({
         const item = findSemester(data, semesterId);
         return {
           id: semesterId || (item && (item.id || item.semester_id)) || '',
-          label: semesterLabel(item)
+          label: formatSemesterLabel(item)
         };
       })
       .catch((err) => {
@@ -95,17 +89,17 @@ Page({
     const loadId = this._loadId = (this._loadId || 0) + 1;
     this.setData({ loading: !this.data.total, error: '', showCacheBanner: false, cacheNotice: '' });
     return loadWithCache({
-      key: buildScopedCacheKey('semester-courses', auth, this.data.semesterId || 'current'),
-      writeKey: (payload) => buildScopedCacheKey('semester-courses', auth, payload.semesterId || 'current'),
+      key: semesterCoursesCacheKey(auth, this.data.semesterId),
+      writeKey: (payload) => semesterCoursesCacheKey(auth, payload.semesterId),
       offline: !!auth.offline,
       offlineMessage: '离线模式，这个学期的课程还没有缓存过',
       isActive: () => this._loadId === loadId,
       fetch: () => this.resolveSemester(auth, bizTypeId).then((semester) => {
         if (!semester.id) throw new Error('未获取到学期信息');
-        return loadSemesterCourses(auth, bizTypeId, semester.id).then((result) => Object.assign({
-          semesterId: String(semester.id),
-          semesterLabel: semester.label || this.data.semesterLabel
-        }, result));
+        return loadSemesterCoursesPayload(auth, bizTypeId, {
+          id: semester.id,
+          label: semester.label || this.data.semesterLabel
+        });
       }),
       apply: (payload, meta) => this.applyPayload(payload, meta),
       setNotice: (notice) => this.setData({ showCacheBanner: !!notice, cacheNotice: notice }),

@@ -89,7 +89,14 @@ function pickCurrentSemesterItem(data, anchorDateValue) {
   return list[0];
 }
 
+function formatSemesterLabel(item) {
+  if (!item) return '';
+  if (item.year && item.season) return item.year + ' ' + item.season + '季学期';
+  return item.code || item.name || '';
+}
+
 module.exports = {
   extractSemesterList,
-  pickCurrentSemesterItem
+  pickCurrentSemesterItem,
+  formatSemesterLabel
 };

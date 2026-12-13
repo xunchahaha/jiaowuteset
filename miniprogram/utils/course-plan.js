@@ -269,6 +269,18 @@ function loadSemesterCourses(auth, bizTypeId, semesterId, options) {
   });
 }
 
+function semesterCoursesCacheKey(auth, semesterId) {
+  return buildScopedCacheKey('semester-courses', auth, semesterId || 'current');
+}
+
+// 全部课程页的缓存内容，页面和登录预热共用：两边写的一模一样，打开时才不会再整页重刷一遍。
+function loadSemesterCoursesPayload(auth, bizTypeId, semester, options) {
+  return loadSemesterCourses(auth, bizTypeId, semester.id, options).then((result) => Object.assign({
+    semesterId: String(semester.id),
+    semesterLabel: semester.label || ''
+  }, result));
+}
+
 // 课程详情页用：单门课的考核方式，查不到返回空串，公选课返回「公选课」。
 function lookupCourseTag(auth, bizTypeId, lesson, options) {
   return loadExamModes(auth, bizTypeId, [lesson], options).then((result) => {
@@ -291,5 +303,7 @@ module.exports = {
   loadDetails,
   loadExamModes,
   loadSemesterCourses,
+  semesterCoursesCacheKey,
+  loadSemesterCoursesPayload,
   lookupCourseTag
 };

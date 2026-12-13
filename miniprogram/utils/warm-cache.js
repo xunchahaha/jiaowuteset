@@ -1,8 +1,9 @@
 // 登录 / token 校验通过后在后台预热常用页面的缓存，教务晚上关机时也能离线查看。
-// 写入的数据格式和各页面完全一致（共用 schedule-week / grades-data / exam-data）。
+// 写入的数据格式和各页面完全一致（共用 schedule-week / grades-data / exam-data / course-plan）。
 const api = require('./api');
 const { buildScopedCacheKey, writeCache } = require('./cache');
-const { extractSemesterList } = require('./semester');
+const { extractSemesterList, pickCurrentSemesterItem, formatSemesterLabel } = require('./semester');
+const { semesterCoursesCacheKey, loadSemesterCoursesPayload } = require('./course-plan');
 const { loadLatestSemesterData } = require('./semester-data');
 const { pickGradeBizType, buildGradesPayload } = require('./grades-data');
 const examData = require('./exam-data');
@@ -226,6 +227,21 @@ function warmSchedule(auth, bizTypeId, semesterPromise) {
   });
 }
 
+// 学期全部课程：和课表页点「全部课程」时带过去的是同一个学期，key 才对得上。
+// 方案 7 天、课程详情 30 天各自有缓存，平时预热只多一次拉学期课程。
+function warmSemesterCourses(auth, bizTypeId, semesterPromise) {
+  return semesterPromise.then((semesterData) => {
+    const item = pickCurrentSemesterItem(semesterData, formatDate(new Date()));
+    const id = item && (item.id || item.semester_id || item.semesterId);
+    if (!id) {
+      return;
+    }
+    return loadSemesterCoursesPayload(auth, bizTypeId, { id, label: formatSemesterLabel(item) }).then((payload) => {
+      writeCache(semesterCoursesCacheKey(auth, payload.semesterId), payload);
+    });
+  });
+}
+
 function shouldWarm(auth) {
   const scope = buildScopedCacheKey('warm', auth);
   let stamp;
@@ -261,7 +277,8 @@ function warmEssentialCaches(auth, options) {
     warmProfile(auth, bizTypeId),
     warmTextbooks(auth, bizTypeId),
     warmExams(auth, bizTypeId, semesterPromise),
-    warmSchedule(auth, bizTypeId, semesterPromise)
+    warmSchedule(auth, bizTypeId, semesterPromise),
+    warmSemesterCourses(auth, bizTypeId, semesterPromise)
   ]);
 }
 
