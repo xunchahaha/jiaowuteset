@@ -115,6 +115,11 @@
   color: #475569;
 }
 
+.cache-banner {
+  flex-shrink: 0;
+  margin: 0 24rpx 20rpx;
+}
+
 .state-card {
   margin: 0 24rpx 20rpx;
   padding: 40rpx 24rpx;

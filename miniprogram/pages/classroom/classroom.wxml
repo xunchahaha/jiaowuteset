@@ -30,6 +30,7 @@
     </view>
   </view>
 
+  <t-notice-bar wx:if="{{showCacheBanner}}" class="cache-banner" theme="warning" content="{{cacheNotice}}" />
   <view wx:if="{{loading}}" class="state-card">
     <t-loading loading theme="circular" size="44rpx" text="{{roomListMode === 'free' ? '正在查询空教室...' : '正在搜索教室...'}}" />
   </view>

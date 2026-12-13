@@ -1,4 +1,5 @@
 const api = require('../../utils/api');
+const { buildScopedCacheKey, loadWithCache } = require('../../utils/cache');
 const { withPageShare } = require('../../utils/share');
 
 const DEFAULT_TIME_SLOTS = [
@@ -313,6 +314,47 @@ function getWeekNumber(semesterStart, weekStart) {
   return Math.max(1, diffWeeks + 1);
 }
 
+// 缓存里不留接口原始数据，列表只用得到这些字段。
+function toRoomItems(rooms) {
+  const seen = {};
+  return rooms.filter((room) => {
+    if (!room.id || seen[room.id]) {
+      return false;
+    }
+    seen[room.id] = true;
+    return true;
+  }).map((room) => {
+    const item = Object.assign({}, room);
+    delete item.raw;
+    return item;
+  });
+}
+
+// 默认列表按 A-Z 关键词逐个翻页凑满一批。
+function fetchRoomBatch(auth, cursor, pageNo, batchSize, collected) {
+  const rooms = collected || [];
+  if (cursor >= DEFAULT_ROOM_KEYWORDS.length) {
+    return Promise.resolve({ rooms: toRoomItems(rooms), nextCursor: cursor, nextPageNo: 1, hasMore: false });
+  }
+  return api.searchRoomsByName(auth, DEFAULT_ROOM_KEYWORDS[cursor], pageNo, ROOM_SEARCH_PAGE_SIZE)
+    .then((res) => {
+      const meta = extractRoomPageMeta(res);
+      const nextRooms = rooms.concat(extractRoomCandidates(res));
+      const hasNextPage = meta.pageNo < meta.maxPageNo;
+      if (nextRooms.length >= batchSize) {
+        return {
+          rooms: toRoomItems(nextRooms),
+          nextCursor: hasNextPage ? cursor : cursor + 1,
+          nextPageNo: hasNextPage ? (meta.pageNo + 1) : 1,
+          hasMore: hasNextPage || cursor + 1 < DEFAULT_ROOM_KEYWORDS.length
+        };
+      }
+      return hasNextPage
+        ? fetchRoomBatch(auth, cursor, meta.pageNo + 1, batchSize, nextRooms)
+        : fetchRoomBatch(auth, cursor + 1, 1, batchSize, nextRooms);
+    });
+}
+
 function getAuthOrRedirect() {
   const auth = wx.getStorageSync('auth');
   if (!auth || !auth.token || !auth.secret) {
@@ -559,7 +601,9 @@ Page(withPageShare({
     timeSlots: [],
     dayColumns: [],
     gridHeight: ROW_HEIGHT * DEFAULT_TIME_SLOTS.length,
-    anchorDate: ''
+    anchorDate: '',
+    showCacheBanner: false,
+    cacheNotice: ''
   },
 
   onLoad() {
@@ -601,68 +645,95 @@ Page(withPageShare({
     return merged;
   },
 
+  // 默认列表、关键词搜索、空教室查询共用一个序号，切换模式后旧请求的结果直接丢掉。
+  nextRoomQuery() {
+    this._roomQueryId = (this._roomQueryId || 0) + 1;
+    return this._roomQueryId;
+  },
+
+  // 三种查询都走缓存：教务晚上关机时，查过的列表照样能看，点进教室看缓存过的课表。
+  loadRoomQuery(auth, options) {
+    const queryId = this.nextRoomQuery();
+    this.setData({
+      loading: true,
+      error: '',
+      showCacheBanner: false,
+      cacheNotice: ''
+    });
+    return loadWithCache({
+      key: options.key,
+      offline: !!auth.offline,
+      offlineMessage: options.offlineMessage,
+      isActive: () => this._roomQueryId === queryId,
+      fetch: options.fetch,
+      apply: (payload, meta) => this.setData(Object.assign({
+        loading: false,
+        showCacheBanner: !!meta.notice,
+        cacheNotice: meta.notice
+      }, options.toData(payload))),
+      setNotice: (notice) => this.setData({
+        showCacheBanner: !!notice,
+        cacheNotice: notice
+      }),
+      onError: (err) => this.setData({
+        loading: false,
+        roomCandidates: [],
+        freeRoomSummary: '',
+        error: err.message || options.errorMessage
+      })
+    });
+  },
+
   loadMoreRooms(initialLoad) {
     const auth = getAuthOrRedirect();
     if (!auth) {
       return;
     }
-    if (this.data.roomLoadingMore || (!initialLoad && !this.data.roomHasMore)) {
+    if (initialLoad) {
+      return this.loadRoomQuery(auth, {
+        key: buildScopedCacheKey('room-list', auth),
+        offlineMessage: '离线模式，教室列表还没有缓存过',
+        errorMessage: '获取教室列表失败',
+        fetch: () => fetchRoomBatch(auth, 0, 1, 20),
+        toData: (payload) => ({
+          roomCandidates: payload.rooms,
+          roomKeywordCursor: payload.nextCursor,
+          roomPageNo: payload.nextPageNo,
+          roomHasMore: payload.hasMore,
+          error: payload.rooms.length ? '' : '暂时没有可查询的教室'
+        })
+      });
+    }
+    if (this.data.roomLoadingMore || !this.data.roomHasMore) {
       return;
     }
+    const queryId = this._roomQueryId;
     this.setData({
-      loading: !!initialLoad,
-      roomLoadingMore: !initialLoad,
+      roomLoadingMore: true,
       error: ''
     });
-    const targetBatchSize = initialLoad ? 20 : 16;
-    const fetchNextBatch = (cursor, pageNo, collected) => {
-      if (cursor >= DEFAULT_ROOM_KEYWORDS.length) {
-        return Promise.resolve({
-          nextCursor: cursor,
-          nextPageNo: 1,
-          rooms: collected,
-          hasMore: false
-        });
-      }
-      const keyword = DEFAULT_ROOM_KEYWORDS[cursor];
-      return api.searchRoomsByName(auth, keyword, pageNo, ROOM_SEARCH_PAGE_SIZE)
-        .then((res) => {
-          const rooms = extractRoomCandidates(res);
-          const meta = extractRoomPageMeta(res);
-          const nextRooms = collected.concat(rooms);
-          const hasNextPage = meta.pageNo < meta.maxPageNo;
-          if (nextRooms.length >= targetBatchSize) {
-            return {
-              nextCursor: hasNextPage ? cursor : cursor + 1,
-              nextPageNo: hasNextPage ? (meta.pageNo + 1) : 1,
-              rooms: nextRooms,
-              hasMore: hasNextPage || cursor + 1 < DEFAULT_ROOM_KEYWORDS.length
-            };
-          }
-          if (hasNextPage) {
-            return fetchNextBatch(cursor, meta.pageNo + 1, nextRooms);
-          }
-          return fetchNextBatch(cursor + 1, 1, nextRooms);
-        });
-    };
-
-    fetchNextBatch(this.data.roomKeywordCursor, this.data.roomPageNo, [])
+    fetchRoomBatch(auth, this.data.roomKeywordCursor, this.data.roomPageNo, 16)
       .then((result) => {
-        const merged = this.appendRoomCandidates(result.rooms);
+        if (this._roomQueryId !== queryId) {
+          return;
+        }
+        this.appendRoomCandidates(result.rooms);
         this.setData({
           roomKeywordCursor: result.nextCursor,
           roomPageNo: result.nextPageNo,
-          roomHasMore: result.hasMore,
-          loading: false,
-          roomLoadingMore: false,
-          error: merged.length ? '' : '暂时没有可查询的教室'
+          roomHasMore: result.hasMore
         });
       })
       .catch((err) => {
+        if (this._roomQueryId === queryId) {
+          this.setData({
+            error: err.message || '获取教室列表失败'
+          });
+        }
+      })
+      .then(() => {
         this.setData({
-          loading: false,
-          roomLoadingMore: false,
-          error: err.message || '获取教室列表失败'
+          roomLoadingMore: false
         });
       });
   },
@@ -725,8 +796,6 @@ Page(withPageShare({
     }
 
     this.setData({
-      loading: true,
-      error: '',
       roomCandidates: [],
       roomListMode: 'search',
       roomKeyword: keyword,
@@ -737,25 +806,26 @@ Page(withPageShare({
       freeRoomSummary: ''
     });
 
-    api.searchRoomsByName(auth, normalizeRoomSearchKeyword(keyword), 1, ROOM_SEARCH_PAGE_SIZE)
-      .then((res) => {
-        const roomCandidates = extractRoomCandidates(res);
+    const normalized = normalizeRoomSearchKeyword(keyword);
+    return this.loadRoomQuery(auth, {
+      key: buildScopedCacheKey('room-search', auth, normalized),
+      offlineMessage: '离线模式，这个关键词还没有搜索过',
+      errorMessage: '搜索教室失败',
+      fetch: () => api.searchRoomsByName(auth, normalized, 1, ROOM_SEARCH_PAGE_SIZE).then((res) => {
         const meta = extractRoomPageMeta(res);
-        this.setData({
-          loading: false,
-          roomCandidates,
-          roomPageNo: meta.pageNo + 1,
-          roomHasMore: meta.pageNo < meta.maxPageNo,
-          error: roomCandidates.length ? '' : '未找到匹配教室'
-        });
+        return {
+          rooms: toRoomItems(extractRoomCandidates(res)),
+          nextPageNo: meta.pageNo + 1,
+          hasMore: meta.pageNo < meta.maxPageNo
+        };
+      }),
+      toData: (payload) => ({
+        roomCandidates: payload.rooms,
+        roomPageNo: payload.nextPageNo,
+        roomHasMore: payload.hasMore,
+        error: payload.rooms.length ? '' : '未找到匹配教室'
       })
-      .catch((err) => {
-        this.setData({
-          loading: false,
-          error: err.message || '搜索教室失败',
-          roomCandidates: []
-        });
-      });
+    });
   },
 
   onSelectRoomCandidate(e) {
@@ -783,8 +853,6 @@ Page(withPageShare({
     const keyword = normalizeRoomSearchKeyword(this.data.roomKeyword);
 
     this.setData({
-      loading: true,
-      error: '',
       roomCandidates: [],
       roomListMode: 'free',
       roomPageNo: 1,
@@ -794,73 +862,46 @@ Page(withPageShare({
       freeRoomSummary: ''
     });
 
-    const fetchKeywordPage = (targetKeyword, pageNo, collected, totalCount) => {
+    const fetchKeywordPage = (targetKeyword, pageNo, collected) => {
       return api.getRoomOccupancy(auth, date, date, '', targetKeyword, pageNo, ROOM_OCCUPANCY_PAGE_SIZE)
         .then((res) => {
           const day = extractOccupancyDay(res, date);
-          const rooms = extractOccupancyRooms(day);
           const meta = extractOccupancyPageMeta(day);
-          const freeRooms = rooms.filter((room) => isRoomFreeInRange(room.raw || room, startUnit, endUnit));
+          const freeRooms = extractOccupancyRooms(day).filter((room) => isRoomFreeInRange(room.raw || room, startUnit, endUnit));
           const nextCollected = collected.concat(freeRooms);
-          const nextTotalCount = totalCount || meta.totalCount || rooms.length;
-          if (meta.pageNo < meta.maxPageNo) {
-            return fetchKeywordPage(targetKeyword, meta.pageNo + 1, nextCollected, nextTotalCount);
-          }
-          return {
-            rooms: nextCollected,
-            totalCount: nextTotalCount
-          };
+          return meta.pageNo < meta.maxPageNo
+            ? fetchKeywordPage(targetKeyword, meta.pageNo + 1, nextCollected)
+            : nextCollected;
         });
     };
 
     const fetchAllKeywords = (index, collected) => {
       if (index >= DEFAULT_ROOM_KEYWORDS.length) {
-        return Promise.resolve({
-          rooms: collected,
-          totalCount: collected.length
-        });
+        return Promise.resolve(collected);
       }
-      const targetKeyword = DEFAULT_ROOM_KEYWORDS[index];
-      return fetchKeywordPage(targetKeyword, 1, [], 0)
-        .then((result) => fetchAllKeywords(index + 1, collected.concat(result.rooms)));
+      return fetchKeywordPage(DEFAULT_ROOM_KEYWORDS[index], 1, [])
+        .then((rooms) => fetchAllKeywords(index + 1, collected.concat(rooms)));
     };
 
-    const fetchTask = keyword
-      ? fetchKeywordPage(keyword, 1, [], 0)
-      : fetchAllKeywords(0, []);
-
-    fetchTask
-      .then((result) => {
-        const seen = {};
-        const rooms = result.rooms.filter((item) => {
-          if (!item.id || seen[item.id]) {
-            return false;
-          }
-          seen[item.id] = true;
-          return true;
-        });
-        const rangeText = '第' + startUnit + (endUnit === startUnit ? '' : '-' + endUnit) + '节';
-        this.setData({
-          loading: false,
-          roomCandidates: rooms,
-          roomHasMore: false,
-          freeRoomSummary: date + ' ' + rangeText + '，空教室 ' + rooms.length + ' 间' + (keyword ? '（关键词：' + keyword + '）' : ''),
-          error: rooms.length ? '' : '该时间段没有找到空教室'
-        });
+    const rangeText = '第' + startUnit + (endUnit === startUnit ? '' : '-' + endUnit) + '节';
+    return this.loadRoomQuery(auth, {
+      key: buildScopedCacheKey('free-rooms', auth, [date, startUnit + '-' + endUnit, keyword].join(':')),
+      offlineMessage: '离线模式，这个时间段还没有查过',
+      errorMessage: '查询空教室失败',
+      fetch: () => (keyword ? fetchKeywordPage(keyword, 1, []) : fetchAllKeywords(0, [])).then(toRoomItems),
+      toData: (rooms) => ({
+        roomCandidates: rooms,
+        roomHasMore: false,
+        freeRoomSummary: date + ' ' + rangeText + '，空教室 ' + rooms.length + ' 间' + (keyword ? '（关键词：' + keyword + '）' : ''),
+        error: rooms.length ? '' : '该时间段没有找到空教室'
       })
-      .catch((err) => {
-        this.setData({
-          loading: false,
-          roomCandidates: [],
-          freeRoomSummary: '',
-          error: err.message || '查询空教室失败'
-        });
-      });
+    });
   },
 
   onRoomListScrollToLower() {
     const auth = getAuthOrRedirect();
-    if (!auth || this.data.roomLoadingMore || !this.data.roomHasMore) {
+    // 离线只看缓存过的第一页，不再往下翻。
+    if (!auth || auth.offline || this.data.roomLoadingMore || !this.data.roomHasMore) {
       return;
     }
     if (this.data.roomListMode === 'search') {
@@ -868,25 +909,33 @@ Page(withPageShare({
       if (!keyword) {
         return;
       }
+      const queryId = this._roomQueryId;
       this.setData({
         roomLoadingMore: true,
         error: ''
       });
       api.searchRoomsByName(auth, normalizeRoomSearchKeyword(keyword), this.data.roomPageNo, ROOM_SEARCH_PAGE_SIZE)
         .then((res) => {
-          const roomCandidates = extractRoomCandidates(res);
+          if (this._roomQueryId !== queryId) {
+            return;
+          }
           const meta = extractRoomPageMeta(res);
-          this.appendRoomCandidates(roomCandidates);
+          this.appendRoomCandidates(toRoomItems(extractRoomCandidates(res)));
           this.setData({
-            roomLoadingMore: false,
             roomPageNo: meta.pageNo + 1,
             roomHasMore: meta.pageNo < meta.maxPageNo
           });
         })
         .catch((err) => {
+          if (this._roomQueryId === queryId) {
+            this.setData({
+              error: err.message || '加载更多教室失败'
+            });
+          }
+        })
+        .then(() => {
           this.setData({
-            roomLoadingMore: false,
-            error: err.message || '加载更多教室失败'
+            roomLoadingMore: false
           });
         });
       return;

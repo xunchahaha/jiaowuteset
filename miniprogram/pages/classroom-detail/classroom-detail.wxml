@@ -9,6 +9,8 @@
     <view class="nav-btn" bindtap="nextWeek">下一周</view>
   </view>
 
+  <t-notice-bar wx:if="{{showCacheBanner}}" class="cache-banner" theme="warning" content="{{cacheNotice}}" />
+
   <view wx:if="{{loading}}" class="status">
     <t-loading loading theme="circular" size="40rpx" text="正在加载教室课表..." />
   </view>

@@ -1,4 +1,5 @@
 const api = require('../../utils/api');
+const { buildScopedCacheKey, loadWithCache } = require('../../utils/cache');
 const { withPageShare } = require('../../utils/share');
 const { formatDayLabel } = require('../../utils/share-card');
 
@@ -311,6 +312,64 @@ function getWeekNumber(semesterStart, weekStart) {
   return Math.max(1, diffWeeks + 1);
 }
 
+function clampToSemester(date, startDate, endDate) {
+  if (startDate && date < startDate) {
+    return startDate;
+  }
+  if (endDate && date > endDate) {
+    return endDate;
+  }
+  return date;
+}
+
+function buildRoomWeekPayload(roomTableData, weekLabel, weekDays, timeSlots) {
+  const lessons = extractLessonList(roomTableData).map((raw) => normalizeRoomLesson(raw, timeSlots));
+  const dateIndexMap = {};
+  const courseColorMap = {};
+  weekDays.forEach((item, index) => {
+    dateIndexMap[item.date] = index;
+  });
+  const dayColumns = weekDays.map((item) => ({
+    date: item.date,
+    lessons: []
+  }));
+  lessons.forEach((lesson) => {
+    const dayIndex = lesson.date && Object.prototype.hasOwnProperty.call(dateIndexMap, lesson.date)
+      ? dateIndexMap[lesson.date]
+      : (lesson.weekDay ? parseInt(lesson.weekDay, 10) - 1 : -1);
+    if (dayIndex < 0 || dayIndex > 6 || !lesson.startUnit || !lesson.endUnit) {
+      return;
+    }
+    if (!courseColorMap[lesson.courseName]) {
+      let hash = 0;
+      for (let index = 0; index < lesson.courseName.length; index += 1) {
+        hash = lesson.courseName.charCodeAt(index) + ((hash << 5) - hash);
+      }
+      courseColorMap[lesson.courseName] = (Math.abs(hash) % 8) + 1;
+    }
+    const span = Math.max(1, lesson.endUnit - lesson.startUnit + 1);
+    dayColumns[dayIndex].lessons.push({
+      id: lesson.id,
+      courseName: lesson.courseName,
+      meta: lesson.timeLabel || lesson.unitText || '',
+      place: lesson.place,
+      teacher: lesson.teacher,
+      timeLabel: lesson.timeLabel,
+      unitText: lesson.unitText,
+      top: (lesson.startUnit - 1) * ROW_HEIGHT,
+      height: span * ROW_HEIGHT,
+      colorIndex: courseColorMap[lesson.courseName]
+    });
+  });
+  return {
+    weekLabel,
+    weekDays,
+    timeSlots,
+    gridHeight: ROW_HEIGHT * timeSlots.length,
+    dayColumns
+  };
+}
+
 function getAuthOrRedirect() {
   const auth = wx.getStorageSync('auth');
   if (!auth || !auth.token || !auth.secret) {
@@ -337,7 +396,9 @@ Page(withPageShare({
     timeSlots: [],
     dayColumns: [],
     gridHeight: ROW_HEIGHT * DEFAULT_TIME_SLOTS.length,
-    anchorDate: formatDate(new Date())
+    anchorDate: formatDate(new Date()),
+    showCacheBanner: false,
+    cacheNotice: ''
   },
 
   onLoad(options) {
@@ -427,6 +488,7 @@ Page(withPageShare({
     });
   },
 
+  // 教室课表按「教室 + 周」缓存。读缓存时还没拿到学期，用上次存下的学期起止日期推算是哪一周。
   loadRoomTable(fromPullDown) {
     const auth = getAuthOrRedirect();
     if (!auth) {
@@ -440,106 +502,71 @@ Page(withPageShare({
       return;
     }
 
-    const anchorDate = parseDateValue(this.data.anchorDate) || new Date();
+    const roomId = this.data.roomId;
+    const anchorText = this.data.anchorDate;
+    const anchorDate = parseDateValue(anchorText) || new Date();
+    const knownStart = parseDateValue(auth.semesterStart);
+    const guessWeekStart = startOfWeek(clampToSemester(anchorDate, knownStart, parseDateValue(auth.semesterEnd)));
+    const weekKey = (weekStart) => buildScopedCacheKey('room-week', auth, roomId + ':' + weekStart);
+    const loadId = this._roomLoadId = (this._roomLoadId || 0) + 1;
     this.setData({
       loading: true,
-      error: ''
+      error: '',
+      showCacheBanner: false,
+      cacheNotice: ''
     });
 
-    api.getSemesters(auth, bizTypeId)
-      .then((semesterData) => {
-        const semesterInfo = pickSemesterInfo(semesterData, this.data.anchorDate);
+    return loadWithCache({
+      key: weekKey(formatDate(guessWeekStart)),
+      writeKey: (payload) => weekKey(payload.weekDays[0].date),
+      offline: !!auth.offline,
+      offlineMessage: '离线模式，这间教室这一周的课表还没有缓存过',
+      isActive: () => this._roomLoadId === loadId,
+      fetch: () => api.getSemesters(auth, bizTypeId).then((semesterData) => {
+        const semesterInfo = pickSemesterInfo(semesterData, anchorText);
         if (!semesterInfo.id) {
           throw new Error('未获取到学期信息');
         }
-        let anchor = anchorDate;
-        if (semesterInfo.startDate && anchor < semesterInfo.startDate) {
-          anchor = semesterInfo.startDate;
-        }
-        if (semesterInfo.endDate && anchor > semesterInfo.endDate) {
-          anchor = semesterInfo.endDate;
-        }
-        const weekStart = startOfWeek(anchor);
-        const weekEnd = addDays(weekStart, 6);
+        const weekStart = startOfWeek(clampToSemester(anchorDate, semesterInfo.startDate, semesterInfo.endDate));
         const weekNumber = getWeekNumber(semesterInfo.startDate, weekStart);
-        const weekDays = buildDateList(weekStart);
-        const weekLabel = '第' + weekNumber + '周';
-        this.setData({
-          anchorDate: formatDate(anchor),
-          weekLabel,
-          weekDays
-        });
         return api.getMaxUnit(auth, bizTypeId)
           .catch(() => ({}))
           .then((maxData) => {
             const timeSlots = buildTimeSlots(maxData);
-            this.setData({
-              timeSlots,
-              gridHeight: ROW_HEIGHT * timeSlots.length
-            });
-            return api.getRoomTables(auth, bizTypeId, semesterInfo.id, this.data.roomId, weekNumber, formatDate(weekStart), formatDate(weekEnd))
-              .then((roomTableData) => ({ roomTableData, weekDays, timeSlots }));
+            return api.getRoomTables(auth, bizTypeId, semesterInfo.id, roomId, weekNumber, formatDate(weekStart), formatDate(addDays(weekStart, 6)))
+              .then((roomTableData) => buildRoomWeekPayload(roomTableData, '第' + weekNumber + '周', buildDateList(weekStart), timeSlots));
           });
-      })
-      .then((payload) => {
-        const lessons = extractLessonList(payload.roomTableData).map((raw) => normalizeRoomLesson(raw, payload.timeSlots));
-        const dateIndexMap = {};
-        const courseColorMap = {};
-        payload.weekDays.forEach((item, index) => {
-          dateIndexMap[item.date] = index;
-        });
-        const dayColumns = payload.weekDays.map((item) => ({
-          date: item.date,
-          lessons: []
-        }));
-        lessons.forEach((lesson) => {
-          const dayIndex = lesson.date && Object.prototype.hasOwnProperty.call(dateIndexMap, lesson.date)
-            ? dateIndexMap[lesson.date]
-            : (lesson.weekDay ? parseInt(lesson.weekDay, 10) - 1 : -1);
-          if (dayIndex < 0 || dayIndex > 6 || !lesson.startUnit || !lesson.endUnit) {
-            return;
-          }
-          if (!courseColorMap[lesson.courseName]) {
-            let hash = 0;
-            for (let index = 0; index < lesson.courseName.length; index += 1) {
-              hash = lesson.courseName.charCodeAt(index) + ((hash << 5) - hash);
-            }
-            courseColorMap[lesson.courseName] = (Math.abs(hash) % 8) + 1;
-          }
-          const span = Math.max(1, lesson.endUnit - lesson.startUnit + 1);
-          dayColumns[dayIndex].lessons.push({
-            id: lesson.id,
-            courseName: lesson.courseName,
-            meta: lesson.timeLabel || lesson.unitText || '',
-            place: lesson.place,
-            teacher: lesson.teacher,
-            timeLabel: lesson.timeLabel,
-            unitText: lesson.unitText,
-            top: (lesson.startUnit - 1) * ROW_HEIGHT,
-            height: span * ROW_HEIGHT,
-            colorIndex: courseColorMap[lesson.courseName]
-          });
-        });
-        this.setData({
-          dayColumns
-        });
+      }),
+      apply: (payload, meta) => {
+        // 学期外的日期落到第一周 / 最后一周，锚点跟着挪进来，翻周才连得上。
+        const days = payload.weekDays;
+        const current = this.data.anchorDate;
+        this.setData(Object.assign({
+          loading: false,
+          error: '',
+          showCacheBanner: !!meta.notice,
+          cacheNotice: meta.notice,
+          anchorDate: current >= days[0].date && current <= days[6].date ? current : days[0].date
+        }, payload));
         if (this.refreshShareCard) {
           this.refreshShareCard();
         }
+      },
+      setNotice: (notice) => this.setData({
+        showCacheBanner: !!notice,
+        cacheNotice: notice
+      }),
+      onError: (err) => this.setData({
+        loading: false,
+        error: err.message || '获取教室课表失败',
+        weekLabel: knownStart ? '第' + getWeekNumber(knownStart, guessWeekStart) + '周' : formatDate(guessWeekStart).slice(5) + ' 起',
+        weekDays: [],
+        dayColumns: []
       })
-      .catch((err) => {
-        this.setData({
-          error: err.message || '获取教室课表失败',
-          dayColumns: []
-        });
-      })
-      .then(() => {
-        this.setData({
-          loading: false
-        });
-        if (fromPullDown) {
-          wx.stopPullDownRefresh();
-        }
-      });
+    }).then(() => {
+      if (fromPullDown) {
+        wx.stopPullDownRefresh();
+      }
+    });
   }
 }));

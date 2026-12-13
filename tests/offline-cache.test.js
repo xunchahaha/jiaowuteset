@@ -273,3 +273,99 @@ test('教材：切换学期不再互相覆盖缓存', async () => {
   await settle();
   assert.equal(offline.data.textbooks[0].id, 'book-202');
 });
+
+function roomApi(log) {
+  return {
+    getSemesters: async () => semesterResponse,
+    getMaxUnit: async () => ({}),
+    getRoomTables: async (a, b, id, roomId, week, start) => {
+      log.push(roomId + '@' + start);
+      return { week_lessons: [{ id: 'r-' + start, course_name: '大学物理', date: start, section_text: '3-4' }] };
+    }
+  };
+}
+
+test('教室课表按教室 + 周缓存：看过的周离线照样能看，没看过的周给出明确提示', async () => {
+  const wx = createWx();
+  const log = [];
+  const online = loadPage('pages/classroom-detail/classroom-detail.js', roomApi(log), wx);
+  online.onLoad({ roomId: 'r1', roomName: 'C-401', anchorDate: '2026-09-09' });
+  await settle();
+  assert.deepEqual(log, ['r1@2026-09-07']);
+  assert.equal(online.data.weekLabel, '第1周');
+  assert(wx.store.get('page-cache:room-week:u1:1:r1:2026-09-07'));
+
+  // 学期开始前的日期落到第一周，锚点跟着挪进来。
+  online.setData({ anchorDate: '2026-08-20' });
+  await online.loadRoomTable();
+  assert.deepEqual(log, ['r1@2026-09-07', 'r1@2026-09-07']);
+  assert.equal(online.data.anchorDate, '2026-09-07');
+
+  wx.store.set('auth', { ...wx.store.get('auth'), offline: true, semesterStart: '2026-09-07', semesterEnd: '2027-01-24' });
+  const offline = loadPage('pages/classroom-detail/classroom-detail.js', {}, wx);
+  offline.onLoad({ roomId: 'r1', roomName: 'C-401', anchorDate: '2026-09-10' });
+  await settle();
+  assert.equal(offline.data.error, '');
+  assert.equal(offline.data.dayColumns[0].lessons[0].courseName, '大学物理');
+  assert.equal(offline.data.showCacheBanner, true);
+
+  offline.nextWeek();
+  await settle();
+  assert.match(offline.data.error, /这间教室这一周的课表还没有缓存过/);
+  assert.equal(offline.data.weekLabel, '第2周');
+});
+
+function classroomApi(log) {
+  const rooms = (prefix, count) => Array.from({ length: count }, (_, i) => ({ room_id: prefix + i, room_name: prefix + '-10' + i, extra: 'x' }));
+  return {
+    searchRoomsByName: async (a, keyword, pageNo) => {
+      log.push('search:' + keyword);
+      return { data: rooms(keyword, 10) };
+    },
+    getRoomOccupancy: async (a, start, end, building, keyword) => {
+      log.push('free:' + start + ':' + keyword);
+      return { data: [{ date: start, rooms: [
+        { room_id: 'a1', room_name: 'A-101', occupy_units: '000000000000' },
+        { room_id: 'a2', room_name: 'A-102', occupy_units: '110000000000' }
+      ] }] };
+    }
+  };
+}
+
+test('空教室页：教室列表、搜索、空教室查询都缓存，离线显示查过的结果且不再翻页', async () => {
+  const wx = createWx();
+  const log = [];
+  const online = loadPage('pages/classroom/classroom.js', classroomApi(log), wx);
+  online.onLoad();
+  await settle();
+  assert.equal(online.data.roomCandidates.length, 20);
+  assert.deepEqual(log, ['search:A', 'search:B']);
+  online.onSearchRoomCandidates({ detail: { value: 'c-4' } });
+  await settle();
+  assert.equal(online.data.roomCandidates[0].roomName, 'C-4-100');
+  online.setData({ roomKeyword: 'A', freeRoomDate: '2026-09-08', freeStartUnitIndex: 0, freeEndUnitIndex: 1 });
+  online.onSearchFreeRooms();
+  await settle();
+  assert.deepEqual(online.data.roomCandidates.map((room) => room.roomName), ['A-101']);
+  assert(wx.store.get('page-cache:free-rooms:u1:1:2026-09-08:1-2:A').payload.every((room) => room.raw === undefined), 'Cache keeps list fields only');
+
+  wx.store.set('auth', { ...wx.store.get('auth'), offline: true });
+  const offline = loadPage('pages/classroom/classroom.js', {}, wx);
+  offline.onLoad();
+  assert.equal(offline.data.roomCandidates.length, 20);
+  assert.equal(offline.data.showCacheBanner, true);
+  offline.onRoomListScrollToLower();
+  assert.equal(offline.data.roomLoadingMore, false);
+
+  offline.onSearchRoomCandidates({ detail: { value: 'C-4' } });
+  assert.equal(offline.data.roomCandidates[0].roomName, 'C-4-100');
+
+  offline.setData({ roomKeyword: 'a', freeRoomDate: '2026-09-08', freeStartUnitIndex: 0, freeEndUnitIndex: 1 });
+  offline.onSearchFreeRooms();
+  assert.deepEqual(offline.data.roomCandidates.map((room) => room.roomName), ['A-101']);
+  assert.match(offline.data.freeRoomSummary, /空教室 1 间/);
+  offline.setData({ freeEndUnitIndex: 3 });
+  offline.onSearchFreeRooms();
+  assert.match(offline.data.error, /这个时间段还没有查过/);
+  assert.deepEqual(offline.data.roomCandidates, []);
+});
