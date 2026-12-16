@@ -10,7 +10,7 @@ function fakeContext() {
     shadowColor: '', shadowBlur: 0, shadowOffsetY: 0,
     texts,
     save() {}, restore() {}, scale() {}, beginPath() {}, closePath() {}, moveTo() {}, arcTo() {}, arc() {},
-    fill() {}, stroke() {}, clip() {}, fillRect() {}, drawImage() {},
+    fill() {}, stroke() {}, clip() {}, fillRect() {}, clearRect() {}, setTransform() {}, drawImage() {},
     createLinearGradient: () => gradient,
     measureText(value) {
       const size = Number((/(\d+)px/.exec(ctx.font) || [0, 20])[1]);
