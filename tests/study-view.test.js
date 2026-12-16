@@ -97,3 +97,46 @@ test('老报文没有 skipped 字段：照旧显示已完成、按 doneCourses �
   assert.equal(t.courses[0].statusText, '已完成');
   assert.equal(t.costText, '本单消耗 1 次');
 });
+
+// ---------- 只保存没提交、要你自己补完再交的检测（服务端 courses[].ownWorks） ----------
+test('要你自己交的检测：卡片上写明是哪份、为什么、怎么收尾', () => {
+  const ow = (o, i) => view.decorateOwnWork(Object.assign({ chapter: '17.9 知识测试/Knowledge Test', total: 4 }, o), i || 0);
+  // 路演画布要小组上传，另外 3 道简答已填好
+  assert.deepEqual(ow({ media: 1, open: 0, blank: 0 }),
+    { key: 'own:17.9 知识测试/Knowledge Test:0', title: '17.9 知识测试/Knowledge Test', text: '1 题要你上传，其余已填好，传完自己提交' });
+  assert.equal(ow({ open: 2 }).text, '2 道开放题要你自己写，其余已填好，写完自己提交');
+  assert.equal(ow({ media: 1, open: 1 }).text, '1 题要你上传、1 道开放题要你自己写，其余已填好，补完自己提交');
+  // 题库没答上的也留空了：不能说「其余已填好」之外的题都好了
+  assert.equal(ow({ media: 1, blank: 1 }).text, '1 题要你上传、1 题没答上，其余已填好，补完自己提交');
+  assert.equal(ow({ media: 1, blank: 3 }).text, '1 题要你上传、3 题没答上，补完自己提交');
+  // 整份都是要上传的题：没有「其余」
+  assert.equal(ow({ total: 1, media: 1 }).text, '1 题要你上传，传完自己提交');
+  // 老记录没有明细
+  assert.equal(ow({ media: 0, open: 0, blank: 0 }).text, '有题要你自己做，补完自己提交');
+  assert.equal(view.decorateOwnWork({}, 1).title, '章节检测');
+});
+
+test('要你自己交的检测挂在对应课程上，同状态里排前面；没有的课不多任何东西', () => {
+  const t = view.decorateTask({
+    status: 'done', totalCourses: 3, doneCourses: 3, overallPercent: 100,
+    courses: [
+      { courseId: 'a', clazzId: '1', title: '普通课', status: 'done', total: 5, done: 5 },
+      { courseId: 'b', clazzId: '1', title: '创新与创业教育', status: 'done', total: 79, done: 79,
+        ownWorks: [{ chapter: '17.9 知识测试/Knowledge Test', total: 4, media: 1, open: 0, blank: 0 }] },
+      { courseId: 'c', clazzId: '1', title: '在刷课', status: 'running', total: 5, done: 1 }
+    ]
+  });
+  assert.deepEqual(t.courses.map(c => c.title), ['在刷课', '创新与创业教育', '普通课']);
+  assert.deepEqual(t.courses[1].ownWorks.map(o => o.text), ['1 题要你上传，其余已填好，传完自己提交']);
+  assert.deepEqual(t.courses[0].ownWorks, []);
+  assert.deepEqual(t.courses[2].ownWorks, []);
+});
+
+test('进度页模板：待提交块只在 ownWorks 有内容时渲染', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/subpackages/study/progress/progress.wxml'), 'utf8');
+  assert.match(wxml, /wx:for="\{\{c\.ownWorks\}\}"[^>]*wx:for-item="o"/);
+  assert.match(wxml, /\{\{o\.title\}\}/);
+  assert.match(wxml, /\{\{o\.text\}\}/);
+});

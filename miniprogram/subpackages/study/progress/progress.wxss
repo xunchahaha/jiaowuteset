@@ -58,6 +58,7 @@
 .act-detail { display: flex; align-items: center; margin-top: 10rpx; font-size: 22rpx; color: var(--muted); }
 .act-bar { flex: 1; margin-left: 16rpx; }
 .act-more { font-size: 22rpx; color: var(--muted); margin-top: 12rpx; }
+.own-text { margin-top: 10rpx; font-size: 24rpx; color: var(--ink); line-height: 1.5; }
 
 .course-note { font-size: 22rpx; color: var(--brand); margin-top: 12rpx; }
 .course-note.warn { color: var(--warn); }

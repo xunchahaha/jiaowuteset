@@ -78,6 +78,26 @@ function decorateActive(a, idx) {
   return out;
 }
 
+/**
+ * 只保存没提交、要本人补完再交的章节检测（服务端 courses[].ownWorks）-> { key, title, text }。
+ * media 几题要录音 / 上传，open 几题题库只有评分说明（开放题），blank 另有几题没答上；
+ * 2026-12-17 之前的老记录三个数都是 0，只说「有题要你自己做」。
+ */
+function decorateOwnWork(w, idx) {
+  const n = k => Math.max(0, Math.floor(Number(w && w[k]) || 0));
+  const media = n('media'), open = n('open'), blank = n('blank');
+  const title = (w && w.chapter) || '章节检测';
+  const key = 'own:' + title + ':' + idx;
+  if (!media && !open) return { key, title, text: '有题要你自己做，补完自己提交' };
+  const parts = [];
+  if (media) parts.push(media + ' 题要你上传');
+  if (open) parts.push(open + ' 道开放题要你自己写');
+  if (blank) parts.push(blank + ' 题没答上');
+  const filled = n('total') - media - open - blank;
+  const finish = blank || (media && open) ? '补完' : (media ? '传完' : '写完');
+  return { key, title, text: parts.join('、') + (filled > 0 ? '，其余已填好' : '') + '，' + finish + '自己提交' };
+}
+
 /** 「无需刷」的课：引擎记 done + skipped，不扣次数；标签直接写原因 */
 const SKIPPED_STATUS = {
   empty: { text: '没有章节', tone: 'muted' },
@@ -111,6 +131,7 @@ function decorateCourse(c) {
     percent: c.status === 'done' ? 100 : clampPercent(c.percent != null ? c.percent : (total ? done * 100 / total : 0)),
     progressText: total ? done + '/' + total + ' 章' : '',
     answered: !!c.answered,
+    ownWorks: (Array.isArray(c.ownWorks) ? c.ownWorks : []).map(decorateOwnWork),
     actives: actives.slice(0, MAX_ACTIVES),
     activesMore: Math.max(0, actives.length - MAX_ACTIVES),
     error: c.status === 'failed' ? (c.lastError || '') : ''
@@ -123,9 +144,10 @@ function decorateTask(p) {
   const status = payload.status || 'queued';
   const st = taskStatus(status);
   const courses = (payload.courses || []).map(decorateCourse);
-  // 在跑的排前面，其余保持提交顺序
+  // 在跑的排前面，同状态里有检测要你自己交的排前面，其余保持提交顺序
   const order = { running: 0, paused_tiku: 1, queued: 2, failed: 3, done: 4, cancelled: 5 };
-  courses.sort((a, b) => (order[a.status] == null ? 9 : order[a.status]) - (order[b.status] == null ? 9 : order[b.status]));
+  const rank = c => (order[c.status] == null ? 9 : order[c.status]) * 2 + (c.ownWorks.length ? 0 : 1);
+  courses.sort((a, b) => rank(a) - rank(b));
   const total = Number(payload.totalCourses) || courses.length;
   const done = Number(payload.doneCourses) || 0;
   const failed = Number(payload.failedCourses) || 0;
@@ -216,6 +238,7 @@ module.exports = {
   isTerminal,
   clock,
   decorateActive,
+  decorateOwnWork,
   decorateCourse,
   decorateTask,
   decorateRecord
