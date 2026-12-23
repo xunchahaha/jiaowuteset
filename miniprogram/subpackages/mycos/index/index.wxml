@@ -1,12 +1,12 @@
-<view class="page">
+<view class="page {{loaded && !editing ? 'no-footer' : ''}}">
   <view class="intro">
     <view class="intro-title">期末教评</view>
-    <view class="intro-desc">完成教评后才能查看成绩。核对学号后一键为每门课的每位老师选最优项并提交。</view>
+    <view class="intro-desc">完成教评后才能查看成绩。勾选课程后一键为每位老师选最优项并提交，每 10 位教师消耗 1 次。</view>
   </view>
 
-  <view wx:if="{{error}}" class="alert">
-    <t-icon name="info-circle" size="30rpx" />
-    <text>{{error}}</text>
+  <view wx:if="{{error}}" class="alert danger">
+    <t-icon name="error-circle" size="30rpx" />
+    <text class="alert-text">{{error}}</text>
   </view>
 
   <view wx:if="{{!loaded || editing}}" class="card">
@@ -42,9 +42,9 @@
       <view class="account-badge"><t-icon name="check" size="28rpx" /></view>
       <view class="account-main">
         <view class="account-title">教评账号 {{account}}</view>
-        <view class="account-desc">待评 {{courses.length}} 门课程 · 还需评价 {{totalPending}} 位老师</view>
+        <view class="account-desc">待评 {{courses.length}} 门 · 可用 {{walletLoaded ? available + ' 次' : '…'}}</view>
       </view>
-      <text class="link" bind:tap="onReadPending">刷新</text>
+      <text class="link" bind:tap="onRefreshAll">刷新</text>
       <text class="link gap" bind:tap="onEditAccount">换账号</text>
     </view>
 
@@ -56,19 +56,84 @@
 
     <block wx:else>
       <view class="section-head">
-        <view class="section-title">待评课程</view>
-        <view class="section-note">每位教师都会单独评价</view>
-      </view>
-      <view class="course-card" wx:for="{{courses}}" wx:key="courseCode">
-        <view class="course-name">{{item.courseName}}</view>
-        <view class="course-teachers">{{item.teacherText}}</view>
-        <view class="course-meta">共 {{item.teacherCount}} 位教师 · 截止 {{item.deadlineText}}</view>
+        <view class="section-title">选择要评价的课程</view>
+        <view class="section-actions">
+          <text class="link" bind:tap="onSelectAll">全选</text>
+          <text class="link gap" bind:tap="onClearAll">清空</text>
+        </view>
       </view>
 
-      <view wx:if="{{evaluating}}" class="progress">{{progressText}}</view>
-      <t-button theme="primary" block size="large" loading="{{evaluating}}" disabled="{{evaluating}}" bind:tap="onEvaluateAll">
-        一键完成全部教评
-      </t-button>
+      <view class="course-card {{item.selected ? 'on' : ''}}" wx:for="{{courses}}" wx:key="courseCode"
+            data-index="{{index}}" bindtap="onToggleCourse">
+        <view class="check {{item.selected ? 'on' : ''}}">
+          <t-icon wx:if="{{item.selected}}" name="check" size="26rpx" />
+        </view>
+        <view class="course-main">
+          <view class="course-name">{{item.courseName}}</view>
+          <view class="course-teachers">{{item.teacherText}}</view>
+          <view class="course-meta">{{item.teacherCount}} 位教师 · 截止 {{item.deadlineText}}</view>
+        </view>
+      </view>
+
+      <view class="card fee">
+        <view class="card-title">费用</view>
+        <view class="bill">
+          <view class="bill-row">
+            <text>已选 {{selectedCount}} 门课程 · {{selectedTeachers}} 位教师</text>
+            <text>{{cost}} 次</text>
+          </view>
+          <view class="bill-row total">
+            <text>本单消耗</text>
+            <text>{{cost}} 次</text>
+          </view>
+          <view class="bill-row muted"><text>每 10 位教师 1 次，不足 10 位按 1 次算</text></view>
+          <view class="bill-row muted">
+            <text>当前可用</text>
+            <text>{{walletLoaded ? available + ' 次' : '…'}}</text>
+          </view>
+        </view>
+
+        <block wx:if="{{step === 'buy'}}">
+          <view class="pick-title">还差 {{shortfall}} 次，选一个套餐</view>
+          <view class="plans">
+            <view wx:for="{{products}}" wx:key="key" data-key="{{item.key}}" bindtap="onPickProduct"
+                  class="plan {{product.key === item.key ? 'on' : ''}} {{item.disabled ? 'off' : ''}}">
+              <view class="plan-credits">{{item.credits}} 次</view>
+              <view class="plan-price">¥<text class="plan-num">{{item.priceText}}</text></view>
+              <view class="plan-unit">{{item.disabled ? item.disabledText : item.unitText}}</view>
+            </view>
+          </view>
+          <view wx:if="{{times > 1}}" class="hint">一笔只能买一份，共需支付 {{times}} 笔，每笔到账后点按钮继续</view>
+        </block>
+
+        <view wx:if="{{walletError}}" class="alert danger wallet-alert">
+          <t-icon name="error-circle" size="30rpx" />
+          <text class="alert-text">{{walletError}}</text>
+          <text class="alert-action" bind:tap="onRetryWallet">重试</text>
+        </view>
+      </view>
+
+      <view wx:if="{{pending}}" class="alert warn">
+        <t-icon name="time" size="30rpx" />
+        <text class="alert-text">支付已受理，正在等待到账（订单 {{pending.outTradeNo}}），最迟 24 小时内自动补发。</text>
+        <text class="alert-action" bind:tap="onRefreshDelivery">刷新</text>
+      </view>
     </block>
   </block>
+
+  <view wx:if="{{loaded && !editing}}" class="footer">
+    <view class="footer-info">
+      <view class="footer-main">
+        <block wx:if="{{evaluating}}">{{progressText}}</block>
+        <block wx:elif="{{step === 'buy'}}">合计<text class="em">¥{{product.priceText}}</text></block>
+        <block wx:else>{{footerMain}}</block>
+      </view>
+      <view class="footer-sub">{{footerSub}}</view>
+    </view>
+    <view class="footer-btn">
+      <t-button theme="primary" size="large" block loading="{{evaluating}}"
+                disabled="{{evaluating || loading || !selectedCount || step === 'blocked' || step === 'loading'}}"
+                bind:tap="onPrimary">{{buttonText}}</t-button>
+    </view>
+  </view>
 </view>

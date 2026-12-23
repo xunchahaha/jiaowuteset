@@ -5,8 +5,11 @@
  * 绝不进分享路径 / query；云函数每次调用现用现丢，不写库。
  */
 const config = require('./mycos-config');
+const study = require('./study');
 
 const DEFAULT_TIMEOUT_MS = 20000;
+// 每 10 位教师的评价算 1 次，不足 10 位按 10 位算（与云函数 TARGETS_PER_CREDIT 一致）
+const TARGETS_PER_CREDIT = 10;
 // 读取待评课程要登录 + 逐个课程取教师目标，云函数可能跑 10~30 秒
 const READ_TIMEOUT_MS = 90000;
 // 单门课程：登录 + 问卷 + 逐位教师提交
@@ -66,6 +69,48 @@ function evaluate(payload, options) {
   return call('evaluate', payload, Object.assign({ timeoutMs: EVALUATE_TIMEOUT_MS }, options || {}));
 }
 
+function newRequestId() {
+  return 'req_mycos_' + Date.now() + '_' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+}
+
+/** 评价对象（教师）数 → 消耗次数：每 10 位 1 次，不足 10 位按 10 位算 */
+function evaluateCost(teacherCount) {
+  const n = Math.max(0, Math.floor(Number(teacherCount) || 0));
+  return n ? Math.ceil(n / TARGETS_PER_CREDIT) : 0;
+}
+
+/**
+ * 教评结算计划：次数够直接提交；不够按缺口推荐同一套充值套餐。
+ * 返回 { need, shortfall, step: 'submit' | 'buy' | 'blocked' | 'empty', product, times }
+ */
+function rechargePlan(input) {
+  const o = input || {};
+  const need = Math.max(0, Math.floor(Number(o.cost) || 0));
+  const available = Math.max(0, Math.floor(Number(o.available) || 0));
+  const shortfall = Math.max(0, need - available);
+  const plan = { need, shortfall, step: 'submit', product: null, times: 0 };
+  if (!need) {
+    plan.step = 'empty';
+    return plan;
+  }
+  if (shortfall > 0) {
+    const products = o.products || [];
+    const usable = products.filter(p => p && !p.disabled && Number(p.credits) > 0);
+    const picked = usable.find(p => p.key === o.pickedKey);
+    const rec = picked
+      ? { product: picked, times: Math.ceil(shortfall / Number(picked.credits)) }
+      : study.recommendProduct(products, shortfall);
+    if (rec) {
+      plan.step = 'buy';
+      plan.product = rec.product;
+      plan.times = rec.times;
+    } else {
+      plan.step = 'blocked';
+    }
+  }
+  return plan;
+}
+
 // ---------- 本机账号记忆（按教务账号隔离，换账号不串号） ----------
 function scopeKey(auth) {
   const info = (auth && auth.userInfo) || {};
@@ -106,6 +151,7 @@ function defaultAccount(auth) {
 }
 
 module.exports = {
-  call, pending, evaluate,
+  TARGETS_PER_CREDIT,
+  call, pending, evaluate, newRequestId, evaluateCost, rechargePlan,
   loadAccount, saveAccount, clearAccount, defaultAccount
 };
