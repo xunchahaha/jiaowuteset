@@ -1,4 +1,6 @@
 api-output/
+outputs/mycos-*/
+__pycache__/
 miniprogram/node_modules/
 output/playwright/
 outputs/wakeup/
