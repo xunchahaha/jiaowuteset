@@ -25,6 +25,7 @@ miniprogram/utils/api.js
 miniprogram/utils/notification-config.js
 miniprogram/utils/payment-config.js
 miniprogram/utils/task-config.js
+miniprogram/utils/mycos-config.js
 scripts/lib/wx-cloud.js
 scripts/study-dashboard.*
 scripts/notice-admin.js

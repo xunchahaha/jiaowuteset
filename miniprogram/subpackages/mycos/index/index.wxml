@@ -1,0 +1,74 @@
+<view class="page">
+  <view class="intro">
+    <view class="intro-title">期末教评</view>
+    <view class="intro-desc">完成教评后才能查看成绩。核对学号后一键为每门课的每位老师选最优项并提交。</view>
+  </view>
+
+  <view wx:if="{{error}}" class="alert">
+    <t-icon name="info-circle" size="30rpx" />
+    <text>{{error}}</text>
+  </view>
+
+  <view wx:if="{{!loaded || editing}}" class="card">
+    <view class="card-title">登录教学质量管理平台</view>
+    <view class="card-desc">填写教学质量管理平台（教评系统）的账号，不是学习通账号</view>
+
+    <view class="field">
+      <t-input borderless label="账号" placeholder="学号"
+               value="{{account}}" disabled="{{loading}}" bind:change="onAccountInput" />
+    </view>
+    <view class="field">
+      <t-input borderless label="密码" type="{{showPassword ? 'text' : 'password'}}" placeholder="教评系统密码"
+               value="{{password}}" disabled="{{loading}}" bind:change="onPasswordInput">
+        <view slot="suffix-icon" class="eye" catch:tap="onTogglePassword">
+          <t-icon name="{{showPassword ? 'browse' : 'browse-off'}}" size="36rpx" />
+        </view>
+      </t-input>
+    </view>
+    <view class="remember">
+      <view class="remember-text">
+        <t-icon name="lock-on" size="28rpx" />
+        <text>记住密码（只保存在这台手机上）</text>
+      </view>
+      <t-switch size="small" value="{{remember}}" bind:change="onToggleRemember" />
+    </view>
+    <t-button theme="primary" block size="large" loading="{{loading}}" disabled="{{loading}}" bind:tap="onReadPending">
+      {{loading ? loadingText : '登录并读取待评课程'}}
+    </t-button>
+  </view>
+
+  <block wx:else>
+    <view class="card account-row">
+      <view class="account-badge"><t-icon name="check" size="28rpx" /></view>
+      <view class="account-main">
+        <view class="account-title">教评账号 {{account}}</view>
+        <view class="account-desc">待评 {{courses.length}} 门课程 · 还需评价 {{totalPending}} 位老师</view>
+      </view>
+      <text class="link" bind:tap="onReadPending">刷新</text>
+      <text class="link gap" bind:tap="onEditAccount">换账号</text>
+    </view>
+
+    <view wx:if="{{summary}}" class="summary">{{summary}}</view>
+
+    <view wx:if="{{courses.length === 0}}" class="card state">
+      <t-empty description="所有课程都已完成教评" />
+    </view>
+
+    <block wx:else>
+      <view class="section-head">
+        <view class="section-title">待评课程</view>
+        <view class="section-note">每位教师都会单独评价</view>
+      </view>
+      <view class="course-card" wx:for="{{courses}}" wx:key="courseCode">
+        <view class="course-name">{{item.courseName}}</view>
+        <view class="course-teachers">{{item.teacherText}}</view>
+        <view class="course-meta">共 {{item.teacherCount}} 位教师 · 截止 {{item.deadlineText}}</view>
+      </view>
+
+      <view wx:if="{{evaluating}}" class="progress">{{progressText}}</view>
+      <t-button theme="primary" block size="large" loading="{{evaluating}}" disabled="{{evaluating}}" bind:tap="onEvaluateAll">
+        一键完成全部教评
+      </t-button>
+    </block>
+  </block>
+</view>

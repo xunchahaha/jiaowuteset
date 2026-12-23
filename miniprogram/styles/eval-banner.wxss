@@ -1,0 +1,23 @@
+/* 期末教评横幅：考试安排页、成绩查询页共用 */
+.eval-banner {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin: 20rpx 32rpx 0;
+  padding: 24rpx;
+  border-radius: 18rpx;
+  background: var(--td-brand-color-light);
+  border: 1rpx solid #d7e4f2;
+}
+
+.eval-banner-main { flex: 1; min-width: 0; }
+.eval-banner-title { font-size: 28rpx; font-weight: 600; color: var(--ink); }
+.eval-banner-desc { margin-top: 4rpx; font-size: 22rpx; color: var(--muted); }
+.eval-banner-btn {
+  flex-shrink: 0;
+  padding: 10rpx 22rpx;
+  border-radius: 999rpx;
+  background: var(--brand);
+  color: #ffffff;
+  font-size: 24rpx;
+}

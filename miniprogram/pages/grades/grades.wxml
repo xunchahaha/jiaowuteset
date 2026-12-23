@@ -1,5 +1,12 @@
 <view class="page">
   <view class="page-intro"><view class="page-intro-title">我的成绩</view><view class="page-intro-desc">每一份努力，都有迹可循。</view></view>
+  <view wx:if="{{showEvalBanner}}" class="eval-banner" hover-class="entry-pressed" bindtap="goEval" aria-role="button" aria-label="期末教评">
+    <view class="eval-banner-main">
+      <view class="eval-banner-title">期末教评进行中</view>
+      <view class="eval-banner-desc">完成教评后才能查看成绩 · 一键全评</view>
+    </view>
+    <view class="eval-banner-btn">去完成</view>
+  </view>
   <view class="summary">
     <view class="summary-item">
       <view class="summary-value">{{totalGp}}</view>

@@ -1,3 +1,5 @@
+@import "../../styles/eval-banner.wxss";
+
 /* 成绩页面样式 - 数据可视化 */
 .page {
   min-height: 100vh;

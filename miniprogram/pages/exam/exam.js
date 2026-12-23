@@ -4,6 +4,7 @@ const { extractSemesterList } = require('../../utils/semester');
 const { loadLatestSemesterData } = require('../../utils/semester-data');
 const { buildScopedCacheKey, writeCache, loadWithCache } = require('../../utils/cache');
 const { normalizeSemester, toSemesterOption, extractExamList } = require('../../utils/exam-data');
+const demo = require('../../utils/demo');
 
 function getAuthOrRedirect() {
   const auth = wx.getStorageSync('auth');
@@ -129,7 +130,8 @@ Page(withPageShare({
     examGroups: [],
     showSemesterMenu: false,
     showCacheBanner: false,
-    cacheNotice: ''
+    cacheNotice: '',
+    showEvalBanner: true
   },
 
   getShareConfig() {
@@ -167,7 +169,12 @@ Page(withPageShare({
   },
 
   onLoad() {
+    this.setData({ showEvalBanner: !demo.isDemoSession() });
     this.loadExamSemesters();
+  },
+
+  goEval() {
+    wx.navigateTo({ url: '/subpackages/mycos/index/index' });
   },
 
   onPullDownRefresh() {

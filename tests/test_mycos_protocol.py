@@ -8,8 +8,8 @@ from Crypto.PublicKey import RSA
 from Crypto.Util.Padding import unpad
 
 from scripts.mycos_protocol import (
-    MycosClient, ORIGIN, PASSWORD_SEPARATOR, ProtocolError, WIRE_KEY, WIRE_SUFFIX,
-    encode_request, encrypt_password,
+    BEST_EVALUATION_COMMENT, MycosClient, ORIGIN, PASSWORD_SEPARATOR, ProtocolError,
+    WIRE_KEY, WIRE_SUFFIX, best_subjects, encode_request, encrypt_password, rsa_encrypt_text,
 )
 
 
@@ -101,6 +101,126 @@ class ProtocolTests(unittest.TestCase):
         client.close()
         self.assertFalse(client.context)
         client.http.close.assert_called_once()
+
+    def questionnaire(self):
+        return {
+            "Id": 4, "Version": 5,
+            "Items": [
+                {"Id": 11, "SortNumber": 1, "SubjectType": 4, "Props": {"Items": {"Options": [
+                    {"Id": 1, "SortNumber": 1}]}}},
+                {"Id": 10, "SortNumber": 0, "SubjectType": 1, "Props": {"Items": {"Options": [
+                    {"Id": 1, "SortNumber": 1}, {"Id": 5, "SortNumber": 5},
+                    {"Id": 9, "SortNumber": 9, "IsHide": True}]}}},
+            ],
+        }
+
+    def test_best_subjects_picks_highest_visible_option_and_comment(self):
+        subjects = best_subjects(self.questionnaire())
+        self.assertEqual(subjects, [
+            {"SubjectId": 10, "SubjectItems": [{"OptionId": 5}]},
+            {"SubjectId": 11, "SubjectItems": [{"OptionId": 1, "ItemValue": BEST_EVALUATION_COMMENT}]},
+        ])
+
+    def test_best_subjects_never_silently_skips_unknown_types(self):
+        questionnaire = {"Items": [{"Id": 1, "SortNumber": 0, "SubjectType": 2, "Props": {"Items": {"Options": [
+            {"Id": 1, "SortNumber": 1}]}}}]}
+        with self.assertRaises(ProtocolError):
+            best_subjects(questionnaire)
+
+    def test_rsa_auth_key_text_interoperates_with_standard_rsa(self):
+        result = rsa_encrypt_text("218064&TEST_USER", self.key_info)
+        blocks = [bytes.fromhex(part).rjust(self.key.size_in_bytes(), b"\0") for part in result.split()]
+        plain = b"".join(PKCS1_v1_5.new(self.key).decrypt(block, b"invalid") for block in blocks)
+        self.assertEqual(plain.decode(), "218064&TEST_USER")
+
+    def test_final_header_and_questionnaire_parameters(self):
+        client = self.client()
+        client.context = {"Code": "TEST_USER"}
+        responses = {
+            "FinalTaskAndQuestionnaire/GetFinalQuestionnaireHeaderAsync": {"CourseList": [{"TeacherList": []}]},
+            "FinalTaskAndQuestionnaire/GetFinalQuestionnaireAsync": self.questionnaire(),
+        }
+        client.call = Mock(side_effect=lambda api, *args, **kwargs: responses[api])
+        task = {"TaskId": "3", "Semester": "2026-2027-1"}
+        course = {"QuestionnaireId": 4, "CourseCode": "43B103082"}
+        client.final_header(task, course)
+        self.assertEqual(client.call.call_args_list[0].args, (
+            "FinalTaskAndQuestionnaire/GetFinalQuestionnaireHeaderAsync",
+            {"PersonCode": "TEST_USER", "QuestionnaireId": 4, "QId": 4,
+             "TaskId": "3", "QuestionnaireType": "Final", "CourseCode": "43B103082"},
+            "questionnaire"))
+        self.assertEqual(client.call.call_args_list[0].kwargs, {"semester": "2026-2027-1"})
+        client.final_header(task, course)
+        client.final_questionnaire(task, 4)
+        self.assertEqual(client.call.call_args_list[2].args, (
+            "FinalTaskAndQuestionnaire/GetFinalQuestionnaireAsync",
+            {"QuestionnaireType": "Final", "Id": 4}, "questionnaire"))
+        self.assertEqual(client.call.call_args_list[2].kwargs, {"semester": "2026-2027-1"})
+        client.final_questionnaire(task, 4)
+        # questionnaire cached after first load; header is always re-read for fresh AnswerStatus
+        self.assertEqual(client.call.call_count, 3)
+
+    def test_evaluate_course_submits_for_every_unanswered_teacher(self):
+        client = self.client()
+        client.context = {"Code": "TEST_USER"}
+        client._key_info = self.key_info
+        header = {"CourseList": [{"TeacherList": [
+            {"TeacherName": "甲老师", "DetailId": 11, "AnswerStatus": 0},
+            {"TeacherName": "乙老师", "DetailId": 12, "AnswerStatus": 2},
+            {"TeacherName": "丙老师", "DetailId": 13, "AnswerStatus": 0},
+        ]}]}
+        calls = []
+
+        def call(api, params=None, service="apiservice", page_context=None, semester=None):
+            calls.append((api, params, service, semester))
+            if api.endswith("GetFinalQuestionnaireHeaderAsync"):
+                return header
+            if api.endswith("GetFinalQuestionnaireAsync"):
+                return self.questionnaire()
+            if api == "Mycos.JP.Questionnaire.SaveAnswer":
+                return True
+            raise AssertionError(api)
+
+        client.call = call
+        task = {"TaskId": "3", "Semester": "2026-2027-1"}
+        course = {"QuestionnaireId": 4, "CourseCode": "43B103082", "CourseName": "Java程序设计"}
+        result = client.evaluate_course(task, course)
+        self.assertEqual([item["detail_id"] for item in result["submitted"]], [11, 13])
+        self.assertEqual([item["detail_id"] for item in result["skipped"]], [12])
+        saves = [c for c in calls if c[0] == "Mycos.JP.Questionnaire.SaveAnswer"]
+        self.assertEqual(len(saves), 2)
+        params = saves[0][1]
+        self.assertEqual(params["TaskId"], 3)
+        self.assertEqual(params["QuestionnaireType"], "Final")
+        self.assertEqual(params["Version"], "5")
+        self.assertEqual(params["DetailId"], 11)
+        self.assertEqual(params["IsChange"], 0)
+        self.assertEqual(params["Subjects"][0], {"SubjectId": 10, "SubjectItems": [{"OptionId": 5}]})
+        blocks = [bytes.fromhex(part).rjust(self.key.size_in_bytes(), b"\0") for part in params["AuthKey"].split()]
+        plain = b"".join(PKCS1_v1_5.new(self.key).decrypt(block, b"invalid") for block in blocks)
+        self.assertEqual(plain.decode(), "11&TEST_USER")
+        self.assertEqual(saves[1][1]["DetailId"], 13)
+
+    def test_evaluate_course_dry_run_does_not_submit(self):
+        client = self.client()
+        client.context = {"Code": "TEST_USER"}
+        client._key_info = self.key_info
+        client.call = Mock(side_effect=[
+            {"CourseList": [{"TeacherList": [{"TeacherName": "甲老师", "DetailId": 11, "AnswerStatus": 0}]}]},
+            self.questionnaire(),
+        ])
+        result = client.evaluate_course({"TaskId": "3", "Semester": "TERM"},
+                                        {"QuestionnaireId": 4, "CourseCode": "X"}, dry_run=True)
+        self.assertEqual([item["detail_id"] for item in result["submitted"]], [11])
+        self.assertEqual(client.call.call_count, 2)
+
+    def test_evaluate_course_requires_teacher_targets(self):
+        client = self.client()
+        client.context = {"Code": "TEST_USER"}
+        client.call = Mock(return_value={"CourseList": [{"TeacherList": []}]})
+        with self.assertRaises(ProtocolError):
+            client.evaluate_course({"TaskId": "3", "Semester": "TERM"},
+                                   {"QuestionnaireId": 4, "CourseCode": "X"})
 
 
 if __name__ == "__main__":

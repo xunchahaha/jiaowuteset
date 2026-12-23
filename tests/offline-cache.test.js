@@ -46,6 +46,7 @@ function loadPage(file, api, wx) {
       if (name.endsWith('/semester-data')) return semesterData;
       if (name.endsWith('/notification-plan-cache')) return { observeWeek() {} };
       if (name.endsWith('/wakeup-export')) return {};
+      if (name.endsWith('/demo')) return require('../miniprogram/utils/demo');
       const real = realModules.find((suffix) => name.endsWith(suffix));
       if (real) return require('../miniprogram/utils' + real);
       throw new Error(`Unexpected module: ${name}`);

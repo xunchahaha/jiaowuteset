@@ -20,6 +20,14 @@
     </view>
   </view>
 
+  <view wx:if="{{showEvalBanner}}" class="eval-banner" hover-class="entry-pressed" bindtap="goEval" aria-role="button" aria-label="期末教评">
+    <view class="eval-banner-main">
+      <view class="eval-banner-title">期末教评进行中</view>
+      <view class="eval-banner-desc">完成教评后才能查看成绩 · 一键全评</view>
+    </view>
+    <view class="eval-banner-btn">去完成</view>
+  </view>
+
   <t-notice-bar wx:if="{{showCacheBanner}}" class="cache-banner" theme="warning" content="{{cacheNotice}}" />
   <view wx:if="{{examLoading}}" class="exam-status">
     <t-loading loading theme="circular" size="44rpx" text="加载中..." />

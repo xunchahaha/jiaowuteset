@@ -7,6 +7,7 @@ const {
   pickDefaultBizTypeIndex,
   buildGradesPayload
 } = require('../../utils/grades-data');
+const demo = require('../../utils/demo');
 
 Page(withPageShare({
   data: {
@@ -20,7 +21,8 @@ Page(withPageShare({
     bizTypeIndex: 0,
     bizTypeLabel: '业务类型',
     showCacheBanner: false,
-    cacheNotice: ''
+    cacheNotice: '',
+    showEvalBanner: true
   },
 
   getGradesShareConfig() {
@@ -72,7 +74,12 @@ Page(withPageShare({
   },
 
   onShow() {
+    this.setData({ showEvalBanner: !demo.isDemoSession() });
     this.loadGrades();
+  },
+
+  goEval() {
+    wx.navigateTo({ url: '/subpackages/mycos/index/index' });
   },
 
   prepareBizTypeOptions(auth) {

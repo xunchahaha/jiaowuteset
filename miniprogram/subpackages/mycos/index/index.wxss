@@ -1,0 +1,102 @@
+page {
+  --ok: #397560;
+  --ok-bg: #eef6f1;
+  --danger: #b4372f;
+  --danger-bg: #fdf0ef;
+}
+
+.page { padding: 24rpx 24rpx 80rpx; }
+
+.intro { padding: 12rpx 8rpx 24rpx; }
+.intro-title { font-size: 40rpx; font-weight: 600; color: var(--ink); line-height: 1.35; }
+.intro-desc { margin-top: 10rpx; color: var(--muted); font-size: 24rpx; line-height: 1.6; }
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+  margin-bottom: 24rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 16rpx;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+.card {
+  background: var(--surface);
+  border: 1rpx solid var(--line);
+  border-radius: 20rpx;
+  padding: 28rpx 24rpx;
+  margin-bottom: 24rpx;
+}
+
+.card-title { font-size: 30rpx; font-weight: 600; color: var(--ink); }
+.card-desc { font-size: 24rpx; color: var(--muted); margin-top: 6rpx; line-height: 1.5; }
+
+.field {
+  margin-top: 20rpx;
+  padding: 0 8rpx;
+  border-radius: 14rpx;
+  background: var(--canvas);
+  border: 1rpx solid var(--line);
+}
+
+.eye { padding: 0 4rpx 0 16rpx; color: var(--muted); }
+
+.remember {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 20rpx 4rpx 28rpx;
+}
+.remember-text { display: flex; align-items: center; font-size: 24rpx; color: var(--muted); }
+.remember-text text { margin-left: 8rpx; }
+
+.account-row { display: flex; align-items: center; padding: 24rpx; }
+.account-badge {
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 50%;
+  background: var(--ok-bg);
+  color: var(--ok);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 18rpx;
+  flex-shrink: 0;
+}
+.account-main { flex: 1; min-width: 0; }
+.account-title { font-size: 28rpx; color: var(--ink); font-weight: 600; }
+.account-desc { font-size: 22rpx; color: var(--muted); margin-top: 4rpx; }
+.link { font-size: 26rpx; color: var(--brand); flex-shrink: 0; }
+.link.gap { margin-left: 28rpx; }
+
+.summary {
+  margin-bottom: 24rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 16rpx;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 24rpx;
+}
+
+.state { padding: 64rpx 24rpx; display: flex; justify-content: center; }
+
+.section-head { display: flex; align-items: center; justify-content: space-between; margin: 8rpx 8rpx 16rpx; }
+.section-title { font-size: 28rpx; font-weight: 600; color: var(--ink); }
+.section-note { font-size: 22rpx; color: var(--muted); }
+
+.course-card {
+  background: var(--surface);
+  border: 1rpx solid var(--line);
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+}
+.course-name { font-size: 28rpx; font-weight: 600; color: var(--ink); }
+.course-teachers { margin-top: 8rpx; font-size: 24rpx; color: var(--ink); }
+.course-meta { margin-top: 8rpx; font-size: 22rpx; color: var(--muted); }
+
+.progress { margin: 8rpx 4rpx 20rpx; font-size: 24rpx; color: var(--brand); }

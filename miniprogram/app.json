@@ -25,7 +25,8 @@
       "name": "study",
       "pages": ["submit/submit", "works/works", "confirm/confirm", "orders/orders", "progress/progress", "invite/invite"]
     },
-    { "root": "subpackages/courses", "name": "courses", "pages": ["semester/semester"] }
+    { "root": "subpackages/courses", "name": "courses", "pages": ["semester/semester"] },
+    { "root": "subpackages/mycos", "name": "mycos", "pages": ["index/index"] }
   ],
   "window": {
     "backgroundColor": "#F7F9FB",

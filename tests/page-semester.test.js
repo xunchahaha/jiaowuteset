@@ -46,6 +46,7 @@ function load(file, api, { offline = false, wx = createWx(offline) } = {}) {
       if (name.endsWith('/semester-data')) return semesterData;
       if (name.endsWith('/notification-plan-cache')) return { observeWeek() {} };
       if (name.endsWith('/wakeup-export')) return {};
+      if (name.endsWith('/demo')) return require('../miniprogram/utils/demo');
       if (name.endsWith('/course-plan')) return { lookupCourseTag: async () => ({}) };
       const real = Object.keys(realModules).find((suffix) => name.endsWith(suffix));
       if (real) return require(realModules[real]);
