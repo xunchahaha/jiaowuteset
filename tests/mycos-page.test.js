@@ -9,29 +9,22 @@ const root = path.resolve(__dirname, '../miniprogram');
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const flush = async (n = 8) => { for (let i = 0; i < n; i++) await tick(); };
 
-function freshMycos(callFunction) {
+function freshMycos() {
   const storage = {};
-  const calls = [];
   global.wx = {
     getStorageSync: (key) => (key in storage ? storage[key] : ''),
     setStorageSync: (key, value) => { storage[key] = value; },
     removeStorageSync: (key) => { delete storage[key]; },
-    cloud: callFunction ? {
-      init() {},
-      callFunction: (options) => callFunction(options)
-    } : undefined
+    cloud: { init() {}, callFunction() {} }
   };
   const modulePath = require.resolve('../miniprogram/utils/mycos');
   delete require.cache[modulePath];
   delete require.cache[require.resolve('../miniprogram/utils/mycos-config')];
-  return { mycos: require(modulePath), storage, calls };
+  return { mycos: require(modulePath), storage };
 }
 
 test('mycos util calls the cloud function and splits account storage per 教务账号', async () => {
-  let reply = {};
-  const { mycos, storage } = freshMycos((options) => {
-    reply(options);
-  });
+  const { mycos } = freshMycos();
   const seen = [];
   global.wx.cloud.callFunction = (options) => {
     seen.push(options);
