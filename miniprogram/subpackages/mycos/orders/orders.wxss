@@ -1,0 +1,111 @@
+page {
+  --ok: #397560;
+  --ok-bg: #eef6f1;
+  --warn: #9a5b00;
+  --warn-bg: #fff6e5;
+  --danger: #b4372f;
+  --danger-bg: #fdf0ef;
+  --soft: #f0f4f8;
+}
+
+.page { padding: 24rpx 24rpx 64rpx; }
+
+.card {
+  background: var(--surface);
+  border: 1rpx solid var(--line);
+  border-radius: 20rpx;
+  padding: 28rpx 24rpx;
+  margin-bottom: 24rpx;
+}
+
+.link { font-size: 26rpx; color: var(--brand); flex-shrink: 0; }
+
+.tag { display: inline-block; font-size: 22rpx; padding: 4rpx 14rpx; border-radius: 8rpx; flex-shrink: 0; }
+.tone-brand { color: var(--brand); background: var(--td-brand-color-light); }
+.tone-ok { color: var(--ok); background: var(--ok-bg); }
+.tone-warn { color: var(--warn); background: var(--warn-bg); }
+.tone-danger { color: var(--danger); background: var(--danger-bg); }
+.tone-muted { color: var(--muted); background: var(--soft); }
+
+.state { padding: 64rpx 24rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
+
+/* 钱包 */
+.wallet { padding: 32rpx 28rpx 20rpx; }
+.wallet-top { display: flex; align-items: center; justify-content: space-between; }
+.wallet-label { font-size: 24rpx; color: var(--muted); }
+.wallet-num { font-size: 72rpx; font-weight: 700; color: var(--brand); line-height: 1.15; margin-top: 4rpx; }
+.wallet-unit { font-size: 26rpx; font-weight: 400; margin-left: 6rpx; color: var(--muted); }
+
+.wallet-extra { display: flex; flex-direction: column; font-size: 23rpx; color: var(--muted); margin-top: 10rpx; line-height: 1.6; }
+.wallet-debt { color: var(--danger); }
+
+.plans { display: flex; margin: 28rpx -8rpx 0; }
+.plan {
+  flex: 1;
+  margin: 0 8rpx;
+  padding: 22rpx 8rpx;
+  border: 2rpx solid var(--line);
+  border-radius: 16rpx;
+  text-align: center;
+}
+.plan:active { border-color: var(--brand); background: var(--td-brand-color-light); }
+.plan.off { opacity: 0.45; }
+.plan-credits { font-size: 26rpx; font-weight: 600; color: var(--ink); }
+.plan-price { font-size: 24rpx; color: var(--brand); margin-top: 8rpx; }
+.plan-num { font-size: 40rpx; font-weight: 700; }
+.plan-unit { font-size: 20rpx; color: var(--muted); margin-top: 4rpx; }
+
+.rules-toggle { display: flex; align-items: center; justify-content: center; margin-top: 20rpx; font-size: 23rpx; color: var(--muted); }
+.rules { margin-top: 12rpx; padding: 18rpx 20rpx; border-radius: 12rpx; background: var(--canvas); font-size: 23rpx; color: var(--muted); line-height: 1.8; }
+
+/* 分段 */
+.seg { display: flex; padding: 6rpx; margin-bottom: 20rpx; border-radius: 16rpx; background: var(--soft); }
+.seg-item {
+  flex: 1;
+  text-align: center;
+  padding: 16rpx 0;
+  border-radius: 12rpx;
+  font-size: 26rpx;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.seg-item.on { background: var(--surface); color: var(--ink); font-weight: 600; }
+.seg-dot {
+  margin-left: 8rpx;
+  min-width: 30rpx;
+  height: 30rpx;
+  line-height: 30rpx;
+  padding: 0 8rpx;
+  border-radius: 999rpx;
+  background: var(--danger);
+  color: #ffffff;
+  font-size: 20rpx;
+  box-sizing: border-box;
+}
+
+/* 教评记录 */
+.record { padding: 24rpx; margin-bottom: 16rpx; }
+.record-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16rpx; }
+.record-name { flex: 1; min-width: 0; font-size: 28rpx; font-weight: 600; color: var(--ink); line-height: 1.45; }
+.record-cost { flex-shrink: 0; font-size: 23rpx; color: var(--muted); }
+.record-time { margin-top: 10rpx; font-size: 22rpx; color: var(--muted); }
+
+/* 充值订单 */
+.list { padding: 8rpx 24rpx; }
+.order { display: flex; align-items: center; padding: 22rpx 0; border-bottom: 1rpx solid var(--line); }
+.order-main { flex: 1; min-width: 0; }
+.order-name { font-size: 27rpx; color: var(--ink); }
+.order-price { color: var(--muted); font-size: 24rpx; margin-left: 8rpx; }
+.order-time { font-size: 22rpx; color: var(--muted); margin-top: 4rpx; }
+.order-action { margin-right: 20rpx; font-size: 24rpx; }
+.list-foot { font-size: 22rpx; color: var(--muted); text-align: center; padding: 20rpx 0 12rpx; }
+.order:last-of-type { border-bottom: none; }
+
+/* 售后 */
+.service { display: flex; align-items: center; padding: 24rpx; }
+.service-main { flex: 1; min-width: 0; margin-right: 20rpx; }
+.service-title { font-size: 28rpx; font-weight: 600; color: var(--ink); }
+.service-desc { font-size: 22rpx; color: var(--muted); margin-top: 6rpx; line-height: 1.6; }
+.service-btn { flex-shrink: 0; padding: 12rpx 24rpx; border-radius: 999rpx; background: var(--td-brand-color-light); color: var(--brand); font-size: 24rpx; }

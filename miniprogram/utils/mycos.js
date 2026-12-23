@@ -69,6 +69,11 @@ function evaluate(payload, options) {
   return call('evaluate', payload, Object.assign({ timeoutMs: EVALUATE_TIMEOUT_MS }, options || {}));
 }
 
+/** 教评记录（xpay_receipts 中 kind=mycos_spend 的回执，新→旧，最多 20 条） */
+function history(options) {
+  return call('history', {}, Object.assign({ timeoutMs: DEFAULT_TIMEOUT_MS }, options || {}));
+}
+
 function newRequestId() {
   return 'req_mycos_' + Date.now() + '_' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
 }
@@ -152,6 +157,6 @@ function defaultAccount(auth) {
 
 module.exports = {
   TARGETS_PER_CREDIT,
-  call, pending, evaluate, newRequestId, evaluateCost, rechargePlan,
+  call, pending, evaluate, history, newRequestId, evaluateCost, rechargePlan,
   loadAccount, saveAccount, clearAccount, defaultAccount
 };

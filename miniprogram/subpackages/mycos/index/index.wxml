@@ -1,6 +1,12 @@
 <view class="page {{loaded && !editing ? 'no-footer' : ''}}">
   <view class="intro">
-    <view class="intro-title">期末教评</view>
+    <view class="intro-head">
+      <view class="intro-title">期末教评</view>
+      <view class="wallet-chip" hover-class="chip-pressed" bindtap="onGoWallet" aria-role="button" aria-label="个人中心与充值中心">
+        <text class="wallet-chip-num">{{walletLoaded ? available : '–'}}</text>
+        <text class="wallet-chip-unit">次可用 ›</text>
+      </view>
+    </view>
     <view class="intro-desc">完成教评后才能查看成绩。勾选课程后一键为每位老师选最优项并提交，每 10 位教师消耗 1 次。</view>
   </view>
 
@@ -42,7 +48,7 @@
       <view class="account-badge"><t-icon name="check" size="28rpx" /></view>
       <view class="account-main">
         <view class="account-title">教评账号 {{account}}</view>
-        <view class="account-desc">待评 {{courses.length}} 门 · 可用 {{walletLoaded ? available + ' 次' : '…'}}</view>
+        <view class="account-desc">待评 {{courses.length}} 门</view>
       </view>
       <text class="link" bind:tap="onRefreshAll">刷新</text>
       <text class="link gap" bind:tap="onEditAccount">换账号</text>

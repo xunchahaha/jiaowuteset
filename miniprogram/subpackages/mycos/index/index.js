@@ -1,5 +1,6 @@
 const mycos = require('../../../utils/mycos');
 const payment = require('../../../utils/payment');
+const task = require('../../../utils/task');
 const study = require('../../../utils/study');
 
 function formatDeadline(value) {
@@ -42,6 +43,8 @@ Page({
     walletLoaded: false,
     walletError: '',
     available: 0,
+    debt: 0,
+    reserved: 0,
     products: [],
     pickedKey: '',
     step: 'empty',
@@ -96,6 +99,10 @@ Page({
 
   onEditAccount() {
     this.setData({ editing: true, error: '' });
+  },
+
+  onGoWallet() {
+    wx.navigateTo({ url: '/subpackages/mycos/orders/orders' });
   },
 
   saveLocal() {
@@ -183,16 +190,19 @@ Page({
   // ---------- 钱包 / 充值（与刷课同一份次数与套餐） ----------
   loadWallet() {
     if (this._walletPromise) return this._walletPromise;
-    this._walletPromise = payment.balance().then(b => {
+    this._walletPromise = Promise.all([task.wallet(), payment.balance()]).then(([w, b]) => {
       const products = study.decorateProducts((b && b.products) || [], {
         ios: payment.isIOS(),
-        iosMinPrice: b && b.iosMinPrice
+        iosMinPrice: b && b.iosMinPrice,
+        closed: !study.isOrderOpen()
       });
       const pickedKey = products.some(p => p.key === this.data.pickedKey && !p.disabled) ? this.data.pickedKey : '';
       this.setData({
         walletLoaded: true,
         walletError: '',
-        available: Number((b && b.balance) || 0),
+        available: Math.max(0, Number((w && w.available) || 0)),
+        debt: Number((w && w.debt) || 0),
+        reserved: Number((w && w.reserved) || 0),
         products,
         pickedKey
       });
@@ -254,7 +264,7 @@ Page({
     } else {
       buttonText = '一键完成教评（' + cost + ' 次）';
       footerMain = '消耗 ' + cost + ' 次';
-      footerSub = '当前可用 ' + available + ' 次';
+      footerSub = '当前可用 ' + available + ' 次' + (this.data.reserved ? '（任务占用 ' + this.data.reserved + ' 次）' : '');
     }
 
     this.setData({

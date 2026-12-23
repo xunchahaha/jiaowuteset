@@ -106,17 +106,18 @@ function makeWx() {
   };
 }
 
-function makePage(mycos, wx, { payment, study }) {
+function makePage(mycos, wx, { payment, study, task }, file = 'subpackages/mycos/index/index.js') {
   let definition;
   const sandboxRequire = (name) => {
     if (name.endsWith('/mycos')) return mycos;
     if (name.endsWith('/payment')) return payment;
     if (name.endsWith('/study')) return study;
+    if (name.endsWith('/task')) return task;
     if (name.endsWith('/demo')) return { isDemoSession: () => false };
     if (name.endsWith('/share')) return { withPageShare: (d) => d };
     throw new Error('Unexpected module: ' + name);
   };
-  vm.runInNewContext(fs.readFileSync(path.join(root, 'subpackages/mycos/index/index.js'), 'utf8'), {
+  vm.runInNewContext(fs.readFileSync(path.join(root, file), 'utf8'), {
     require: sandboxRequire, wx, console, setTimeout, clearTimeout, Promise, Date, Math, JSON, String, Number, Array, Object,
     Page: (d) => { definition = d; }
   });
@@ -138,14 +139,22 @@ function fakeWallet(state) {
       state.buys.push(key);
       const product = PRODUCTS.find(p => p.key === key);
       state.balance += product.credits;
+      state.available += product.credits;
       return { delivered: true, outTradeNo: 'CX1' };
     },
-    confirmDelivery: async () => ({ delivered: true })
+    confirmDelivery: async () => ({ delivered: true }),
+    listOrders: async () => ({ orders: [] })
   };
   const study = {
-    decorateProducts: (list) => list.filter(p => p && p.kind !== 'tiku')
+    decorateProducts: (list) => list.filter(p => p && p.kind !== 'tiku'),
+    isOrderOpen: () => true,
+    formatTime: (ms) => '2026-12-23 13:00',
+    yuan: (fen) => (Number(fen || 0) / 100).toFixed(2)
   };
-  return { payment, study };
+  const task = {
+    wallet: async () => ({ available: state.available, debt: 0, reserved: 0 })
+  };
+  return { payment, study, task };
 }
 
 function fakeMycos(overrides = {}) {
@@ -177,11 +186,11 @@ function fakeMycos(overrides = {}) {
 }
 
 test('教评页面：勾选课程按教师数算次数，次数够直接提交并刷新', async () => {
-  const state = { balance: 3, buys: [] };
-  const { payment, study } = fakeWallet(state);
+  const state = { balance: 3, available: 3, buys: [] };
+  const { payment, study, task } = fakeWallet(state);
   const { mycos, calls } = fakeMycos();
   const wx = makeWx();
-  const page = makePage(mycos, wx, { payment, study });
+  const page = makePage(mycos, wx, { payment, study, task });
   page.onLoad();
   await flush();
   assert.equal(page.data.walletLoaded, true);
@@ -223,11 +232,11 @@ test('教评页面：勾选课程按教师数算次数，次数够直接提交�
 });
 
 test('教评页面：次数不足时先用同一套套餐充值，到账后自动提交', async () => {
-  const state = { balance: 0, buys: [] };
-  const { payment, study } = fakeWallet(state);
+  const state = { balance: 0, available: 0, buys: [] };
+  const { payment, study, task } = fakeWallet(state);
   const { mycos, calls } = fakeMycos();
   const wx = makeWx();
-  const page = makePage(mycos, wx, { payment, study });
+  const page = makePage(mycos, wx, { payment, study, task });
   page.onLoad();
   await flush();
   page.onPasswordInput({ detail: { value: 'p1' } });
@@ -241,13 +250,14 @@ test('教评页面：次数不足时先用同一套套餐充值，到账后自�
   await page.onPrimary();
   assert.deepEqual(state.buys, ['course_1'], '用刷课同一套套餐充值');
   assert.equal(state.balance, 1);
+  assert.equal(state.available, 1);
   assert.equal(calls.evaluate.length, 1, '到账后自动提交');
   assert.equal(page.data.evaluating, false);
 });
 
 test('教评页面：失败保留 requestId 供重试；缺账号密码不发请求', async () => {
-  const state = { balance: 5, buys: [] };
-  const { payment, study } = fakeWallet(state);
+  const state = { balance: 5, available: 5, buys: [] };
+  const { payment, study, task } = fakeWallet(state);
   const tries = [];
   const { mycos } = fakeMycos({
     evaluate: async (payload) => {
@@ -257,7 +267,7 @@ test('教评页面：失败保留 requestId 供重试；缺账号密码不发请
     }
   });
   const wx = makeWx();
-  const page = makePage(mycos, wx, { payment, study });
+  const page = makePage(mycos, wx, { payment, study, task });
   page.onLoad();
   await flush();
   page.onPasswordInput({ detail: { value: 'p1' } });
@@ -271,11 +281,47 @@ test('教评页面：失败保留 requestId 供重试；缺账号密码不发请
   assert.match(page.data.summary, /重试未重复扣/);
 
   const { mycos: noAccount } = fakeMycos({ defaultAccount: () => '' });
-  const page2 = makePage(noAccount, makeWx(), { payment, study });
+  const page2 = makePage(noAccount, makeWx(), { payment, study, task });
   page2.onLoad();
   await flush();
   await page2.onReadPending();
   assert.equal(page2.data.error, '请输入教评账号');
+});
+
+test('教评个人中心：共用钱包、教评记录、充值订单与套餐购买', async () => {
+  const state = { balance: 2, available: 2, buys: [] };
+  const { payment, study, task } = fakeWallet(state);
+  payment.listOrders = async () => ({ orders: [
+    { outTradeNo: 'CX123', kind: 'course', credits: 2, price: 290, status: 'paid', createdAt: 1000, paidAt: 1000 },
+    { outTradeNo: 'CX456', kind: 'course', credits: 1, price: 150, status: 'created', attempted: true, createdAt: 2000 }
+  ] });
+  const { mycos } = fakeMycos({
+    history: async () => ({ records: [{
+      createdAt: 1000, cost: 1, targets: 5,
+      courseCodes: ['46B105013', '43B103082'], courseNames: ['物理实验A2', 'Java程序设计']
+    }] })
+  });
+  const wx = makeWx();
+  const page = makePage(mycos, wx, { payment, study, task }, 'subpackages/mycos/orders/orders.js');
+  page.onLoad();
+  page.onShow();
+  await flush();
+  assert.equal(page.data.walletLoaded, true);
+  assert.equal(page.data.available, 2);
+  assert.equal(page.data.records.length, 1);
+  assert.match(page.data.records[0].title, /物理实验A2、Java程序设计/);
+  assert.match(page.data.records[0].meta, /5 位教师 · 消耗 1 次/);
+  assert.equal(page.data.orders.length, 2);
+  assert.equal(page.data.orders[1].canRefresh, true);
+  assert.equal(page.data.unpaidCount, 1);
+
+  await page.onBuy({ currentTarget: { dataset: { key: 'course_1' } } });
+  assert.deepEqual(state.buys, ['course_1']);
+  assert.equal(page.data.available, 3);
+
+  const evalPage = makePage(mycos, wx, { payment, study, task });
+  evalPage.onGoWallet();
+  assert(wx.navigations.includes('/subpackages/mycos/orders/orders'));
 });
 
 test('考试安排与成绩查询页都有教评横幅入口', () => {
