@@ -8,6 +8,7 @@
       </view>
     </view>
     <view class="intro-desc">完成教评后才能查看成绩。勾选课程后一键为每位老师选最优项并提交，每 10 位教师消耗 1 次。</view>
+    <view class="intro-desc">不想花钱可以自己评：微信关注<text class="intro-strong">「教学质量管理平台」</text>公众号，登录后逐门评价即可。</view>
   </view>
 
   <view wx:if="{{error}}" class="alert danger">
@@ -17,7 +18,7 @@
 
   <view wx:if="{{!loaded || editing}}" class="card">
     <view class="card-title">登录教学质量管理平台</view>
-    <view class="card-desc">填写教学质量管理平台（教评系统）的账号，不是学习通账号</view>
+    <view class="card-desc">账号是学号，默认密码是 stu+学号，不是学习通账号</view>
 
     <view class="field">
       <t-input borderless label="账号" placeholder="学号"

@@ -26,6 +26,7 @@ page {
 .wallet-chip-num { font-size: 32rpx; font-weight: 700; }
 .wallet-chip-unit { font-size: 20rpx; margin-left: 6rpx; }
 .intro-desc { margin-top: 10rpx; color: var(--muted); font-size: 24rpx; line-height: 1.6; }
+.intro-strong { color: var(--ink); font-weight: 600; }
 
 .alert {
   display: flex;
