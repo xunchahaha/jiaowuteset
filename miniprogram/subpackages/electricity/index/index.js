@@ -92,14 +92,14 @@ Page({
   // ---- 选宿舍 ----
   openPicker() {
     this.setData({ picking: true, pickPath: [], pickOptions: [], pickTitle: LEVEL_TITLES[0] });
-    this.loadLevel(undefined, 0);
+    this.loadLevel([], 0);
   },
 
   closePicker() { this.setData({ picking: false, pickLoading: false }); },
 
-  loadLevel(areaId, level) {
+  loadLevel(pathIds, level) {
     this.setData({ pickLoading: true });
-    electricity.areas(areaId)
+    electricity.areas(pathIds)
       .then((res) => {
         this.setData({
           pickLoading: false,
@@ -127,14 +127,13 @@ Page({
       return;
     }
     this.setData({ pickPath });
-    this.loadLevel(item.id, pickPath.length);
+    this.loadLevel(pickPath.map((p) => p.id), pickPath.length);
   },
 
   pickBack() {
     const pickPath = this.data.pickPath.slice(0, -1);
     this.setData({ pickPath });
-    const parent = pickPath.length ? pickPath[pickPath.length - 1].id : undefined;
-    this.loadLevel(parent, pickPath.length);
+    this.loadLevel(pickPath.map((p) => p.id), pickPath.length);
   },
 
   // ---- 查询 ----

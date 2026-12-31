@@ -46,9 +46,16 @@ function call(type, params = {}, options = {}) {
   });
 }
 
-/** 列出某区域下级（楼栋/区/层/房间）。areaId 省略=顶层。 */
-function areas(areaId, options) {
-  return call('areas', areaId ? { areaId } : {}, options);
+/**
+ * 列出某区域下级（楼栋/区/层/房间）。
+ * @param {Array<string>} pathIds 到当前父级的完整 id 路径（空=顶层楼栋）。
+ *   微微校下钻有状态，后端要在同一会话里按这条路径重走一遍才能稳定列出下级（否则偶发「没有数据」）。
+ */
+function areas(pathIds, options) {
+  const path = Array.isArray(pathIds) ? pathIds.filter(Boolean) : [];
+  // 同时带 areaId（= 路径末级），兼容尚未部署新逻辑的后端：新后端用 path 重走更稳，老后端退回单级 areaId。
+  const params = path.length ? { path, areaId: path[path.length - 1] } : {};
+  return call('areas', params, options);
 }
 
 /**
