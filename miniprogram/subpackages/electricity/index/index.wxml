@@ -1,0 +1,66 @@
+<view class="page">
+  <view wx:if="{{editingIdentity}}" class="card identity">
+    <view class="identity-title">用于绑定电表的本人信息</view>
+    <input class="field" placeholder="学号" value="{{xgh}}" bindinput="onXghInput" />
+    <input class="field" placeholder="姓名" value="{{name}}" bindinput="onNameInput" />
+    <view class="save-btn" hover-class="pressed" bindtap="saveIdentity">保存</view>
+  </view>
+
+  <view class="dorm-head">
+    <view class="dorm-main">
+      <view class="dorm-label">{{label || '未选择宿舍'}}</view>
+      <view wx:if="{{identityReady && !editingIdentity}}" class="dorm-id" bindtap="editIdentity">{{name}} · {{xgh}}</view>
+    </view>
+    <view class="dorm-switch" hover-class="pressed" bindtap="openPicker">{{dorm ? '切换' : '选择宿舍'}}</view>
+  </view>
+
+  <block wx:if="{{dorm && identityReady}}">
+    <view wx:if="{{loading}}" class="state"><t-loading theme="circular" size="40rpx" />查询中…</view>
+    <view wx:elif="{{error}}" class="state error">
+      <view>{{error}}</view>
+      <view class="retry" hover-class="pressed" bindtap="refresh">重试</view>
+    </view>
+    <block wx:else>
+      <view class="meters">
+        <view wx:for="{{meters}}" wx:key="kind" class="meter {{item.isAir ? 'air' : 'light'}}">
+          <view class="meter-kind">{{item.kind}}</view>
+          <view class="meter-value {{item.low ? 'low' : ''}}">{{item.total}}<text class="unit">{{item.unit}}</text></view>
+          <view wx:if="{{item.showGift}}" class="meter-sub">含赠电 {{item.gift}} 度</view>
+          <view wx:if="{{item.abnormal}}" class="meter-sub warn">{{item.status}}</view>
+        </view>
+      </view>
+      <view class="updated" wx:if="{{updatedText}}">
+        <text>{{updatedText}}</text>
+        <text class="refresh" hover-class="pressed" bindtap="refresh">刷新</text>
+      </view>
+    </block>
+  </block>
+
+  <view wx:elif="{{!dorm}}" class="empty" hover-class="pressed" bindtap="openPicker">
+    <t-icon name="home" size="80rpx" />
+    <view>选择你的宿舍查看电费</view>
+  </view>
+</view>
+
+<view wx:if="{{picking}}" class="mask" bindtap="closePicker">
+  <view class="sheet" catchtap>
+    <view class="sheet-head">
+      <view class="sheet-back {{pickPath.length ? '' : 'hidden'}}" hover-class="pressed" bindtap="pickBack">返回</view>
+      <view class="sheet-title">{{pickTitle}}</view>
+      <view class="sheet-close" hover-class="pressed" bindtap="closePicker">关闭</view>
+    </view>
+    <view wx:if="{{pickPath.length}}" class="sheet-path">
+      <text wx:for="{{pickPath}}" wx:key="id">{{item.name}}<text wx:if="{{index < pickPath.length - 1}}"> / </text></text>
+    </view>
+    <scroll-view scroll-y class="sheet-list">
+      <view wx:if="{{pickLoading}}" class="sheet-loading"><t-loading theme="circular" size="48rpx" /></view>
+      <block wx:else>
+        <view wx:for="{{pickOptions}}" wx:key="id" class="sheet-item" hover-class="pressed" data-index="{{index}}" bindtap="onPickItem">
+          <text>{{item.name}}</text>
+          <t-icon wx:if="{{!item.isEndLevel}}" name="chevron-right" size="36rpx" color="#bbb" />
+        </view>
+        <view wx:if="{{!pickOptions.length}}" class="sheet-empty">没有可选项</view>
+      </block>
+    </scroll-view>
+  </view>
+</view>

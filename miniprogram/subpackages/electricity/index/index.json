@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "宿舍电费",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "t-icon": "tdesign-miniprogram/icon/icon",
+    "t-loading": "tdesign-miniprogram/loading/loading"
+  }
+}

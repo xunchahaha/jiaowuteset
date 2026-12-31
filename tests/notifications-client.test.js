@@ -78,7 +78,7 @@ test('通知中心分包注册与首页入口存在，保留原六个业务入�
   const app = require('../miniprogram/app.json');
   assert(app.subPackages.some(p => p.root === 'subpackages/notifications' && p.pages.includes('center/center')));
   const home = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/home/home.wxml'), 'utf8');
-  assert.match(home, /bindtap="goNotifications"/); assert.equal((home.match(/class="service-entry"/g) || []).length, 7);
+  assert.match(home, /bindtap="goNotifications"/); assert.equal((home.match(/class="service-entry"/g) || []).length, 8);
   assert.match(home, /class="notification-card"/);
   const schedule = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/schedule/schedule.wxml'), 'utf8');
   assert.match(schedule, /bindtap="openNotifications">课前提醒/);

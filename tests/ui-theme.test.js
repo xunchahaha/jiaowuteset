@@ -34,7 +34,7 @@ page.onShow();
 assert.equal(page.data.displayName, '示例同学');
 assert.equal(page.data.offlineMode, true);
 const home = read('pages/home/home.wxml');
-assert.equal((home.match(/class="service-entry"/g) || []).length, 7);
+assert.equal((home.match(/class="service-entry"/g) || []).length, 8);
 assert(!/brand-bar|schedule-entry|profile-entry|<button\b/.test(home));
 for (const [handler, target] of Object.entries({
   goGrades: 'grades', goSchedule: 'schedule', goExam: 'exam',
@@ -44,6 +44,9 @@ for (const [handler, target] of Object.entries({
   page[handler]();
   assert.equal(navigations.pop(), `/pages/${target}/${target}`);
 }
+assert(home.includes('bindtap="goElectricity"'), 'Missing home entry: goElectricity');
+page.goElectricity();
+assert.equal(navigations.pop(), '/subpackages/electricity/index/index');
 // 刷课下单关闭：入口上锁，点击弹「维护中」，「加群退款」跳 QQ 群公告
 const modals = [];
 global.wx = {

@@ -149,6 +149,11 @@ Page(withPageShare({
       url: '/pages/classroom/classroom'
     });
   },
+  goElectricity() {
+    wx.navigateTo({
+      url: '/subpackages/electricity/index/index'
+    });
+  },
   goStudy() {
     study.openEntry();
   },

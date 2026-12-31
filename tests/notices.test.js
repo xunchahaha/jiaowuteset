@@ -89,7 +89,7 @@ assert.equal(list.getShareConfig().path, '/subpackages/announcements/list/list')
 assert(app.subPackages.some(group => group.root === 'subpackages/announcements' && group.pages.includes('list/list')));
 const markup = fs.readFileSync(path.join(root, 'pages/home/home.wxml'), 'utf8');
 assert(markup.indexOf('class="announcement"') < markup.indexOf('class="welcome"'));
-assert.equal((markup.match(/class="service-entry"/g) || []).length, 7);
+assert.equal((markup.match(/class="service-entry"/g) || []).length, 8);
 assert(!/feedback-group\.jpg|course-grab-wechat\.jpg/.test(markup), 'Main page must not load the QR assets');
 
 let previews = 0;
